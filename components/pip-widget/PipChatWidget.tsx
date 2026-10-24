@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bot, MessageCircle, Send, X } from "lucide-react";
+import WhatsAppFloatingButton from "@/components/layout/WhatsAppFloatingButton";
 import PipMessageBubble from "./PipMessageBubble";
 import { STARTER_CHIPS } from "./starter-chips";
 import { usePipSession } from "./usePipSession";
@@ -173,7 +174,7 @@ export default function PipChatWidget({ variant, defaultOpen = false, className,
       </div>
     );
   }
-  return <FloatingPipWidget defaultOpen={defaultOpen} className={className} />;
+  return <WhatsAppFloatingButton className={className} />;
 }
 
 function FloatingPipWidget({

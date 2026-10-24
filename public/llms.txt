@@ -10,8 +10,8 @@
 - **Qualification Logic**: Checks representation, financing or pre-approval, timeline and motivation before a showing is booked, and refuses questions it must not answer.
 - **Deterministic Human Escalation**: Cleanly transfers complex or high-priority inquiries to the assigned agent with complete caller context briefings.
 
-## Live Callable Phone Demo
-- **Live Test Line**: +1 (346) 626-4720
+## Live Contact & WhatsApp
+- **WhatsApp / Direct Line**: +880 1516-538025 (https://wa.me/8801516538025)
 - **Demo Scenarios**: Test 24/7 AI call answering, buyer qualification, calendar availability checking, and instant CRM confirmation.
 
 ## Pricing Architecture

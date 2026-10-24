@@ -8,6 +8,7 @@ import MobileStickyBar from "@/components/layout/MobileStickyBar";
 import MetaPixelPageView from "@/components/layout/MetaPixelPageView";
 import ConsentBanner from "@/components/layout/ConsentBanner";
 import PipChatWidget from "@/components/pip-widget/PipChatWidget";
+import WhatsAppFloatingButton from "@/components/layout/WhatsAppFloatingButton";
 import { PipSessionProvider } from "@/components/pip-widget/usePipSession";
 import {
   BUILD_FEE_LOW,
@@ -161,7 +162,7 @@ export default function RootLayout({
         "foundingDate": "2026",
         "contactPoint": {
           "@type": "ContactPoint",
-          "telephone": "+1-346-626-4720",
+          "telephone": "+8801516538025",
           "email": "hello@getminions.ai",
           "contactType": "customer support and sales",
           "availableLanguage": "English"
@@ -257,7 +258,7 @@ export default function RootLayout({
           <main className="flex-1 flex flex-col">{children}</main>
           <Footer />
           <MobileStickyBar />
-          <PipChatWidget variant="floating" />
+          <WhatsAppFloatingButton />
         </PipSessionProvider>
       </body>
     </html>

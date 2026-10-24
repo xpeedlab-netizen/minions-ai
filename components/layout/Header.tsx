@@ -131,6 +131,9 @@ export default function Header() {
           <Link href="/blog" className="whitespace-nowrap font-medium text-ink hover:text-teal transition-colors min-h-[44px] flex items-center">
             Blog
           </Link>
+          <Link href="/contact" className="whitespace-nowrap font-medium text-ink hover:text-teal transition-colors min-h-[44px] flex items-center">
+            Contact Us
+          </Link>
         </nav>
 
         <div className="hidden lg:flex items-center gap-3.5 xl:gap-6">
@@ -181,6 +184,13 @@ export default function Header() {
               className="min-h-12 flex items-center font-medium text-ink border-b border-border"
             >
               Blog &amp; Field Guides
+            </Link>
+            <Link
+              href="/contact"
+              onClick={() => setMobileOpen(false)}
+              className="min-h-12 flex items-center font-medium text-ink border-b border-border"
+            >
+              Contact Us
             </Link>
             {/* The Crew list unlinked here too — see the note in the desktop nav above. */}
             <p className="mt-3 mb-1 text-xs font-mono uppercase tracking-wide text-ink/65">Industries</p>

@@ -5,6 +5,8 @@ import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import MobileStickyBar from "@/components/layout/MobileStickyBar";
+import MetaPixelPageView from "@/components/layout/MetaPixelPageView";
+import ConsentBanner from "@/components/layout/ConsentBanner";
 import PipChatWidget from "@/components/pip-widget/PipChatWidget";
 import { PipSessionProvider } from "@/components/pip-widget/usePipSession";
 import {
@@ -127,6 +129,7 @@ export const metadata: Metadata = {
 };
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
 export default function RootLayout({
   children,
@@ -221,6 +224,30 @@ export default function RootLayout({
                 gtag('config', '${GA_MEASUREMENT_ID}');
               `}
             </Script>
+          </>
+        )}
+        {META_PIXEL_ID && (
+          <>
+            {/* Meta's standard base code. Events go through track() in lib/analytics.ts;
+                client-side navigations are reported by MetaPixelPageView. Consent starts
+                revoked unless the mai_consent cookie already allows it; ConsentBanner
+                grants it later where appropriate (rules in lib/consent.ts). */}
+            <Script id="meta-pixel" strategy="afterInteractive">
+              {`
+                !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+                n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+                t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+                document,'script','https://connect.facebook.net/en_US/fbevents.js');
+                fbq('consent', /(?:^|; )mai_consent=(granted|implied)(?:;|$)/.test(document.cookie) ? 'grant' : 'revoke');
+                fbq('init', '${META_PIXEL_ID}');
+                fbq('track', 'PageView');
+              `}
+            </Script>
+            {/* No <noscript> pixel fallback: without JavaScript there is no way to
+                check consent first, so it would track EU visitors unasked. */}
+            <MetaPixelPageView />
+            <ConsentBanner />
           </>
         )}
         {/* One provider above every widget: inline mounts inside `children` and

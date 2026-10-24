@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CookiePreferencesButton from "@/components/layout/CookiePreferencesButton";
 import { SITE_PHONE_NUMBER, SITE_PHONE_TEL, BOOKING_CALENDAR_URL } from "@/lib/data/placeholders";
 
 /**
@@ -142,6 +143,9 @@ export default function Footer() {
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <CookiePreferencesButton className="text-cream/60 hover:text-white transition-colors" />
+                </li>
               </ul>
             </div>
           </div>

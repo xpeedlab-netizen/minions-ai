@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalLayout title="Privacy Policy" updated="August 2026">
+    <LegalLayout title="Privacy Policy" updated="October 2026">
       <div>
         <p>
           Minions.AI helps businesses automate calls and messages. This policy explains what
@@ -39,7 +39,8 @@ export default function PrivacyPage() {
           Contact form submissions (name, phone or email, and your message); demo phone numbers
           you provide to test our voice agent; call recordings and transcripts from demo and
           client calls; and standard analytics data collected via cookies (GA4 and Microsoft
-          Clarity), such as pages visited and general device information.
+          Clarity), such as pages visited and general device information. We also use the Meta
+          Pixel, which records site activity such as page views and form submissions.
         </p>
       </div>
 
@@ -56,7 +57,8 @@ export default function PrivacyPage() {
         <p>
           Where GDPR or UK GDPR applies, we process your data based on our legitimate interest in
           responding to inquiries and operating our service, or on your consent where you submit a
-          form or use the demo.
+          form or use the demo. Advertising cookies (the Meta Pixel) are used only with your
+          consent.
         </p>
       </div>
 
@@ -67,6 +69,19 @@ export default function PrivacyPage() {
           infrastructure, website hosting, analytics tools, and booking software. These providers
           only receive the data needed to perform their function and are not permitted to use it
           for their own marketing.
+        </p>
+        <p className="mt-3">
+          The one exception is advertising measurement: the Meta Pixel sends site activity to Meta
+          Platforms so we can measure and target our ads on Facebook and Instagram. Meta processes
+          this under its own{" "}
+          <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer" className="text-teal underline">
+            privacy policy
+          </a>
+          . You can control ad personalisation in your{" "}
+          <a href="https://www.facebook.com/adpreferences/" target="_blank" rel="noopener noreferrer" className="text-teal underline">
+            Meta ad preferences
+          </a>
+          .
         </p>
       </div>
 
@@ -123,8 +138,11 @@ export default function PrivacyPage() {
       <div>
         <h2>Cookies</h2>
         <p>
-          We use cookies for analytics (GA4, Microsoft Clarity). You can decline non-essential
-          cookies through your browser settings or our cookie banner where shown.
+          We use cookies for analytics (GA4, Microsoft Clarity) and advertising measurement (Meta
+          Pixel). Visitors in the EU, EEA, UK and Switzerland are asked before the Meta Pixel
+          is enabled, and the same choice applies to the matching server-side events. You can
+          change your choice at any time with &ldquo;Cookie preferences&rdquo; in the site
+          footer, or block cookies in your browser settings.
         </p>
       </div>
 

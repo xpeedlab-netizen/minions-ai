@@ -153,6 +153,9 @@ export default function ContactForm() {
             }
 
             setSubmitting(true);
+            // Shared by the browser pixel and the server-side Conversions API so Meta
+            // deduplicates the two copies of this Lead into one.
+            const metaEventId = crypto.randomUUID();
 
             try {
               const res = await fetch("/api/contact", {
@@ -165,6 +168,7 @@ export default function ContactForm() {
                   recaptchaToken,
                   botField,
                   attribution,
+                  metaEventId,
                 }),
               });
 
@@ -184,7 +188,7 @@ export default function ContactForm() {
                 segment: attribution.for,
                 utm_source: attribution.utm_source,
                 utm_campaign: attribution.utm_campaign,
-              });
+              }, { metaEventId });
             } catch (err) {
               setError(
                 err instanceof Error ? err.message : "Failed to send your message.",

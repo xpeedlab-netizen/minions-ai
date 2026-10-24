@@ -1,6 +1,8 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import nodemailer from "nodemailer";
 import { validateContact } from "@/lib/validation";
+import { sendMetaLead } from "@/lib/meta-capi";
+import { CONSENT_COOKIE, countryFromHeaders, metaAllowed, parseConsent } from "@/lib/consent";
 
 function escapeHtml(value: string) {
   return value
@@ -44,6 +46,7 @@ export async function POST(request: NextRequest) {
     recaptchaToken?: unknown;
     botField?: unknown;
     attribution?: unknown;
+    metaEventId?: unknown;
   };
 
   try {
@@ -147,6 +150,40 @@ export async function POST(request: NextRequest) {
         <ul>${attributionHtml}</ul>
       `,
     });
+
+    // Server-side copy of the browser's Lead, scheduled only once the email has gone,
+    // so Meta never counts a lead we did not actually receive. after() keeps it off the
+    // visitor's response time. Same consent rule as the browser pixel (lib/consent.ts).
+    const metaEventId =
+      typeof body.metaEventId === "string" ? body.metaEventId.slice(0, 100) : "";
+    const metaConsent = metaAllowed(
+      parseConsent(request.cookies.get(CONSENT_COOKIE)?.value),
+      countryFromHeaders(request.headers),
+    );
+    if (
+      metaEventId &&
+      metaConsent &&
+      (validation.type === "email" || validation.type === "phone")
+    ) {
+      const fbclid = attribution.find(([key]) => key === "fbclid")?.[1];
+      const fbc =
+        request.cookies.get("_fbc")?.value ||
+        (fbclid ? `fb.1.${Date.now()}.${fbclid}` : undefined);
+      const contactType = validation.type;
+      after(() =>
+        sendMetaLead({
+          eventId: metaEventId,
+          name,
+          contact,
+          contactType,
+          sourceUrl: request.headers.get("referer") || undefined,
+          clientIp: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined,
+          userAgent: request.headers.get("user-agent") || undefined,
+          fbp: request.cookies.get("_fbp")?.value,
+          fbc,
+        }),
+      );
+    }
 
     return Response.json({ ok: true }, { status: 200 });
   } catch (err) {

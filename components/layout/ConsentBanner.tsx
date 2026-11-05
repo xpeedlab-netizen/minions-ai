@@ -34,6 +34,8 @@ function writeConsent(value: ConsentValue) {
 
 function setMetaConsent(granted: boolean) {
   window.fbq?.("consent", granted ? "grant" : "revoke");
+  const state = granted ? "granted" : "denied";
+  window.clarity?.("consentv2", { ad_Storage: state, analytics_Storage: state });
 }
 
 export default function ConsentBanner() {
@@ -78,11 +80,12 @@ export default function ConsentBanner() {
       className="fixed inset-x-4 bottom-20 z-[60] rounded-2xl border border-border bg-white p-5 shadow-2xl md:inset-x-auto md:bottom-6 md:left-6 md:max-w-md"
     >
       <p id="consent-title" className="font-heading text-base font-bold text-ink">
-        Cookies for ad measurement
+        Cookies for ads and analytics
       </p>
       <p className="mt-2 text-[15px] leading-relaxed text-ink/75">
-        With your OK we use the Meta Pixel, which sets cookies and shares page visits and
-        form submissions with Meta to measure our ads. Details in our{" "}
+        With your OK we use the Meta Pixel and Microsoft Clarity, which set cookies, share
+        page visits and form submissions with Meta to measure our ads, and record how
+        visitors use the site. Details in our{" "}
         <Link href="/privacy" className="text-teal underline underline-offset-2">
           privacy policy
         </Link>

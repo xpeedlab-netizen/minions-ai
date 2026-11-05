@@ -30,9 +30,20 @@ If a change touches multiple features unexpectedly, pause and confirm design int
 - Never delete documentation, overwrite assets, or remove comments unprompted.
 - Keep instructions flexible: prioritize user goals and pragmatism over rigid pedantry.
 
+## Outreach Scope & Data Isolation Rule
+- All outreach datasets, lead directories, engagement logs, and strategy files are isolated in `/outreach/` (including all `.csv` and `.tsv` files).
+- These files have NO connection with web development, application logic, UI components, or backend engineering.
+- NEVER read or load `/outreach/*` files, `.csv`, or `.tsv` files during development, bug-fixing, or architectural tasks.
+- Only read and access these files when specifically performing outreach, lead nurturing, or pipeline tracking tasks.
+
 ## Fixed Crew Assets & Integration Rule
 - Mascot PNG images in `/public/images/mascots/*.png` are FIXED. Never generate new crew assets or use `.jpg` placeholders.
 - Integrations must reflect ServiceTitan, Housecall Pro, Jobber, FieldRoutes, PestPac, and GorillaDesk as the primary field-service list. GoHighLevel may also be named as a sales-side CRM alongside HubSpot, Salesforce, Zoho and Pipedrive (owner-approved 2026-08-29; see invariants.md #5), but must never displace the six above.
+
+## Outreach vs Development Boundary
+- All sales, lead lists, CRM tracking, directories, and prospecting data files live exclusively in `/outreach/` (`daily_outreach_engagement_log.*`, `dubai_*`).
+- Agents must read files in `/outreach/` ONLY for outreach, sales sprints, lead nurturing, and prospecting tasks.
+- Files in `/outreach/` have NO connection with web application development. Never read, reference, import, or load them during development, refactoring, or UI feature tasks.
 
 ## Session End Protocol
 1. Append ONE single-line entry to `.claude/memory.md` under `## Sessions`:

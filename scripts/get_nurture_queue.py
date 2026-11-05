@@ -7,15 +7,20 @@ and outputs a prioritized list for daily follow-up and engagement.
 
 import csv
 import sys
+import os
 from datetime import datetime
 
-TODAY_STR = '2026-10-24'
+TODAY_STR = '2026-11-05'
 
 def get_nurture_queue(limit=10):
     today = datetime.strptime(TODAY_STR, '%Y-%m-%d')
     leads = {}
     
-    with open('daily_outreach_engagement_log.csv', mode='r', encoding='utf-8') as f:
+    csv_path = 'outreach/daily_outreach_engagement_log.csv'
+    if not os.path.exists(csv_path):
+        csv_path = 'daily_outreach_engagement_log.csv'
+    
+    with open(csv_path, mode='r', encoding='utf-8') as f:
         reader = csv.DictReader(f)
         for row in reader:
             name = row['CXO / Lead Name'].strip()

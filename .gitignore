@@ -66,3 +66,7 @@ update_roi.py
 *.csv
 *.tsv
 dubai_real_estate_brokerages_raw.json
+outreach/*.csv
+outreach/*.tsv
+outreach/*.json
+outreach

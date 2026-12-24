@@ -378,10 +378,11 @@ export const faq = {
 export const form = {
   title: { en: "How many calls a day? Tell us.", bn: "দিনে কয়টা কল, বলুন।" },
   // Facts F13, F27
-  lead: {
-    en: "Leave your number and we'll call within an hour, in sha Allah, to set a time. If it's night, we'll call in the morning. Then 30 minutes on Google Meet: we talk about your calls and you see a demo. It's free.",
-    bn: "নাম্বারটা দিন, ইনশাআল্লাহ এক ঘণ্টার মধ্যে কল দিয়ে সময় ঠিক করে নেবো। রাতে দিলে সকালে কল দেবো। তারপর গুগল মিটে ৩০ মিনিট: আপনার কলগুলো নিয়ে কথা হবে, ডেমোও দেখবেন। পুরোটাই ফ্রি।",
-  },
+  points: [
+    { en: "A call within an hour, in sha Allah. At night, the next morning", bn: "ইনশাআল্লাহ এক ঘণ্টার মধ্যে কল, রাতে দিলে সকালে" },
+    { en: "30 minutes on Google Meet, with a demo", bn: "গুগল মিটে ৩০ মিনিট, ডেমোও দেখবেন" },
+    { en: "It's all free", bn: "পুরোটাই ফ্রি" },
+  ],
   // Offer from Parvej's pricing plan; he OK'd showing it on 2026-12-23, with 50% of the setup fee paid first.
   offer: {
     en: "Like the demo? Start with half the setup fee. We'll make 50 calls to your own list, free. Pay the other half after you've seen the results.",
@@ -395,10 +396,7 @@ export const form = {
   company: { en: "Company name", bn: "কোম্পানির নাম" },
   phone: { en: "Phone number", bn: "ফোন নাম্বার" },
   volume: { en: "Roughly how many calls a day?", bn: "দিনে মোটামুটি কয়টা কল?" },
-  need: {
-    en: "What should it do for you?",
-    bn: "কী কাজ করাতে চান?",
-  },
+  proof: { en: "SS Agro: 2,100+ calls · 800+ leads · 1,000+ tons of orders", bn: "এস এস এগ্রো: ২,১০০+ কল · ৮০০+ লিড · ১,০০০+ টন মালের অর্ডার" },
   submit: { en: "Get a free demo", bn: "ফ্রি ডেমো নিন" },
   sending: { en: "Sending…", bn: "পাঠানো হচ্ছে…" },
   badPhone: { en: "Please check the number. It should look like 01712345678.", bn: "নাম্বারটা আরেকবার দেখুন। এমন হবে: 01712345678" },
@@ -406,7 +404,7 @@ export const form = {
   failed: { en: "That didn't send. Please try again, or message us on WhatsApp.", bn: "পাঠানো যায়নি। আবার চেষ্টা করুন, নাহলে হোয়াটসঅ্যাপে মেসেজ দিন।" },
   doneTitle: { en: "Got it. Thank you!", bn: "পেয়ে গেছি। ধন্যবাদ!" },
   doneBody: { en: "We'll call you within an hour, in sha Allah, to set up your demo. If it's night, we'll call in the morning.", bn: "ডেমোর সময় ঠিক করতে ইনশাআল্লাহ এক ঘণ্টার মধ্যে আপনাকে কল দেবো। রাত হলে সকালে।" },
-} satisfies Record<string, Copy>;
+} satisfies Record<string, Copy | Copy[]>;
 
 /** `en` is what lands in our inbox, whichever language the visitor used. */
 export const volumeOptions: Copy[] = [

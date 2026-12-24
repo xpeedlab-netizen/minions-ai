@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import RecaptchaField from "@/components/ui/RecaptchaField";
 import { form, volumeOptions, type Copy } from "@/lib/data/bangla-copy";
-import { T, useText } from "./lang";
+import { T } from "./lang";
 import { isPhone, submitLead, toAsciiDigits } from "./submitLead";
 
 /** With a site key set, the server rejects a form sent without the tick. */
@@ -22,6 +22,46 @@ function Field({ id, label, children }: { id: string; label: Copy; children: Rea
       </label>
       {children}
     </div>
+  );
+}
+
+/** Below this the agent rarely pays off, and we say so. */
+const FEW_CALLS = ["0–20", "20–50"];
+
+/** The headline's question, answered with one tap. */
+function VolumePicker({ volume, onPick }: { volume: string; onPick: (volume: string) => void }) {
+  return (
+    <fieldset>
+      <legend className="text-lg font-semibold leading-snug">
+        <T v={form.volume} />
+      </legend>
+      {/* Three on the first row, two on the second, both full width. */}
+      <div className="mt-3 grid grid-cols-[repeat(6,minmax(0,1fr))] gap-2">
+        {volumeOptions.map((option, i) => (
+          <label key={option.en} className={`relative cursor-pointer ${i < 3 ? "col-span-2" : "col-span-3"}`}>
+            <input
+              type="radio"
+              name="volume"
+              value={option.en}
+              required
+              checked={volume === option.en}
+              onChange={() => onPick(option.en)}
+              className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+            />
+            <span className="flex min-h-14 items-center justify-center rounded-xl border border-ink/25 bg-white text-xl font-semibold tabular-nums transition duration-150 ease-out peer-checked:border-teal peer-checked:bg-teal peer-checked:text-white peer-hover:border-teal peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-teal peer-active:scale-[0.97]">
+              <T v={option} />
+            </span>
+          </label>
+        ))}
+      </div>
+      <div aria-live="polite">
+        {FEW_CALLS.includes(volume) && (
+          <p className="mt-3 text-pretty text-base leading-relaxed text-ink/75">
+            <T v={form.fit} />
+          </p>
+        )}
+      </div>
+    </fieldset>
   );
 }
 
@@ -58,8 +98,7 @@ function Done() {
   );
 }
 
-export default function LeadForm({ onVolume }: { onVolume: (volume: string) => void }) {
-  const text = useText();
+export default function LeadForm({ volume, onVolume }: { volume: string; onVolume: (volume: string) => void }) {
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState<Copy | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -89,27 +128,17 @@ export default function LeadForm({ onVolume }: { onVolume: (volume: string) => v
       <div className="sr-only" aria-hidden="true">
         <input type="text" name="website_hp" tabIndex={-1} autoComplete="off" />
       </div>
-      <Field id="bn-name" label={form.name}>
-        <input id="bn-name" name="name" required autoComplete="name" className={INPUT} />
-      </Field>
-      <Field id="bn-company" label={form.company}>
-        <input id="bn-company" name="company" required autoComplete="organization" className={INPUT} />
-      </Field>
+      <VolumePicker volume={volume} onPick={onVolume} />
+      <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+        <Field id="bn-name" label={form.name}>
+          <input id="bn-name" name="name" required autoComplete="name" className={INPUT} />
+        </Field>
+        <Field id="bn-company" label={form.company}>
+          <input id="bn-company" name="company" required autoComplete="organization" className={INPUT} />
+        </Field>
+      </div>
       <Field id="bn-phone" label={form.phone}>
         <input id="bn-phone" name="phone" type="tel" placeholder="01XXXXXXXXX" required autoComplete="tel" className={INPUT} />
-      </Field>
-      <Field id="bn-volume" label={form.volume}>
-        <select id="bn-volume" name="volume" required defaultValue="" onChange={(e) => onVolume(e.target.value)} className={INPUT}>
-          <option value="" disabled />
-          {volumeOptions.map((option) => (
-            <option key={option.en} value={option.en}>
-              {text(option)}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field id="bn-need" label={form.need}>
-        <textarea id="bn-need" name="need" rows={3} className={`${INPUT} py-3`} />
       </Field>
       <Captcha onToken={setToken} />
       {error && (

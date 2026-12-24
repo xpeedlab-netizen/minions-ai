@@ -37,7 +37,6 @@ export async function submitLead(data: FormData, phone: string, recaptchaToken: 
         "Bangla agent demo request",
         `Company: ${field("company")}`,
         `Calls a day: ${field("volume")}`,
-        `Wants: ${field("need") || "(not filled in)"}`,
       ].join("\n"),
       recaptchaToken,
       botField: field("website_hp"),

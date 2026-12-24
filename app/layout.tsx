@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SiteChrome, { WhatsAppSpot } from "@/components/layout/SiteChrome";
 import MobileStickyBar from "@/components/layout/MobileStickyBar";
 import MetaPixelPageView from "@/components/layout/MetaPixelPageView";
 import ConsentBanner from "@/components/layout/ConsentBanner";
@@ -272,11 +273,17 @@ export default function RootLayout({
         {/* One provider above every widget: inline mounts inside `children` and
             the floating mount below share a single message list. */}
         <PipSessionProvider>
-          <Header />
+          <SiteChrome>
+            <Header />
+          </SiteChrome>
           <main className="flex-1 flex flex-col">{children}</main>
-          <Footer />
-          <MobileStickyBar />
-          <WhatsAppFloatingButton />
+          <SiteChrome>
+            <Footer />
+            <MobileStickyBar />
+          </SiteChrome>
+          <WhatsAppSpot>
+            <WhatsAppFloatingButton />
+          </WhatsAppSpot>
         </PipSessionProvider>
       </body>
     </html>

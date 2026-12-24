@@ -34,6 +34,8 @@ interface RecaptchaFieldProps {
   onExpired?: () => void;
   theme?: "light" | "dark";
   className?: string;
+  /** Widget language, such as "bn". Google picks one from the browser when it is left out. */
+  hl?: string;
 }
 
 export default function RecaptchaField({
@@ -41,6 +43,7 @@ export default function RecaptchaField({
   onExpired,
   theme = "light",
   className = "",
+  hl,
 }: RecaptchaFieldProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<number | null>(null);
@@ -76,7 +79,7 @@ export default function RecaptchaField({
       if (!document.getElementById(scriptId)) {
         const script = document.createElement("script");
         script.id = scriptId;
-        script.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+        script.src = "https://www.google.com/recaptcha/api.js?render=explicit" + (hl ? `&hl=${hl}` : "");
         script.async = true;
         script.defer = true;
         script.onload = () => {
@@ -87,7 +90,7 @@ export default function RecaptchaField({
         document.head.appendChild(script);
       }
     }
-  }, [onVerify, onExpired, theme]);
+  }, [onVerify, onExpired, theme, hl]);
 
   // If site key is configured, render the Google reCAPTCHA mount container
   if (SITE_KEY) {

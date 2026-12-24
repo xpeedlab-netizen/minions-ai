@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import RecaptchaField from "@/components/ui/RecaptchaField";
 import { form, volumeOptions, type Copy } from "@/lib/data/bangla-copy";
+import { callsWithinTheHour } from "@/lib/data/booking";
 import PickTime, { type Lead } from "./PickTime";
 import { T } from "./lang";
 import { isPhone, submitLead, toAsciiDigits } from "./submitLead";
@@ -86,6 +87,8 @@ function Captcha({ onToken }: { onToken: (token: string | null) => void }) {
 }
 
 function Done({ lead }: { lead: Lead }) {
+  // Set once, when the form goes, so the promise can't change while the visitor reads it.
+  const [soon] = useState(() => callsWithinTheHour());
   return (
     <div role="status" className="self-start rounded-2xl bg-cream p-5 text-ink sm:p-8">
       <CheckCircle2 className="size-10 text-success" aria-hidden="true" />
@@ -93,7 +96,7 @@ function Done({ lead }: { lead: Lead }) {
         <T v={form.doneTitle} />
       </h3>
       <p className="mt-2 text-lg text-ink/75">
-        <T v={form.doneBody} />
+        <T v={soon ? form.doneBodyDay : form.doneBodyNight} />
       </p>
       <PickTime lead={lead} />
     </div>

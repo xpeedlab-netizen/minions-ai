@@ -404,7 +404,8 @@ export const form = {
   captcha: { en: "Please tick the robot check box first.", bn: "আগে রোবট চেকের ঘরে টিক দিন।" },
   failed: { en: "That didn't send. Please try again, or message us on WhatsApp.", bn: "পাঠানো যায়নি। আবার চেষ্টা করুন, নাহলে হোয়াটসঅ্যাপে মেসেজ দিন।" },
   doneTitle: { en: "Got it. Thank you!", bn: "পেয়ে গেছি। ধন্যবাদ!" },
-  doneBody: { en: "We'll call you within an hour, in sha Allah, to set up your demo. If it's night, we'll call in the morning.", bn: "ডেমোর সময় ঠিক করতে ইনশাআল্লাহ এক ঘণ্টার মধ্যে আপনাকে কল দেবো। রাত হলে সকালে।" },
+  doneBodyDay: { en: "We'll call you within an hour, in sha Allah, to set up your demo.", bn: "ডেমোর সময় ঠিক করতে ইনশাআল্লাহ এক ঘণ্টার মধ্যে আপনাকে কল দেবো।" },
+  doneBodyNight: { en: "We'll call you in the morning, in sha Allah, to set up your demo.", bn: "ডেমোর সময় ঠিক করতে ইনশাআল্লাহ সকালে আপনাকে কল দেবো।" },
   pickTime: { en: "Pick a meeting time now", bn: "এখনই মিটিংয়ের সময় ঠিক করুন" },
 } satisfies Record<string, Copy | Copy[]>;
 

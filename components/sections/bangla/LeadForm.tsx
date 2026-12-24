@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import RecaptchaField from "@/components/ui/RecaptchaField";
 import { form, volumeOptions, type Copy } from "@/lib/data/bangla-copy";
+import PickTime, { type Lead } from "./PickTime";
 import { T } from "./lang";
 import { isPhone, submitLead, toAsciiDigits } from "./submitLead";
 
@@ -84,9 +85,9 @@ function Captcha({ onToken }: { onToken: (token: string | null) => void }) {
   );
 }
 
-function Done() {
+function Done({ lead }: { lead: Lead }) {
   return (
-    <div role="status" className="self-start rounded-2xl bg-cream p-7 text-ink sm:p-9">
+    <div role="status" className="self-start rounded-2xl bg-cream p-5 text-ink sm:p-8">
       <CheckCircle2 className="size-10 text-success" aria-hidden="true" />
       <h3 className="mt-4 text-3xl font-semibold">
         <T v={form.doneTitle} />
@@ -94,12 +95,14 @@ function Done() {
       <p className="mt-2 text-lg text-ink/75">
         <T v={form.doneBody} />
       </p>
+      <PickTime lead={lead} />
     </div>
   );
 }
 
 export default function LeadForm({ volume, onVolume }: { volume: string; onVolume: (volume: string) => void }) {
-  const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
+  const [status, setStatus] = useState<"idle" | "sending">("idle");
+  const [lead, setLead] = useState<Lead | null>(null);
   const [error, setError] = useState<Copy | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
@@ -113,7 +116,7 @@ export default function LeadForm({ volume, onVolume }: { volume: string; onVolum
     setStatus("sending");
     try {
       await submitLead(data, phone, token);
-      setStatus("done");
+      setLead({ name: String(data.get("name")).trim(), company: String(data.get("company")).trim(), phone });
     } catch (err) {
       console.error("Bangla lead form:", err);
       setError(form.failed);
@@ -121,7 +124,7 @@ export default function LeadForm({ volume, onVolume }: { volume: string; onVolum
     }
   };
 
-  if (status === "done") return <Done />;
+  if (lead) return <Done lead={lead} />;
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-5 rounded-2xl bg-cream p-5 text-ink sm:p-8">

@@ -1,6 +1,5 @@
 import { CalendarDays, Clock, Video } from "lucide-react";
-
-const CAL_LINK = "https://cal.com/minionsai/30min";
+import { CAL_LINK } from "@/lib/data/booking";
 
 /**
  * Wraps the Cal.com embed in a branded frame.

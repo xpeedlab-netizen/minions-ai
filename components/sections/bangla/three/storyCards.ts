@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
+import type { Pause } from "../loadQueue";
 import { daylight, lights } from "./daylight";
 import { clamp, mix, run, smooth } from "./kit";
 import { STORIES } from "./painScenes";
@@ -34,23 +35,24 @@ function aim(camera: THREE.PerspectiveCamera, x: number, p: number, aspect: numb
  * Draws several little stories on one canvas that lies over all the cards, each in its card's
  * own space. Browsers only allow a few 3D canvases per page. Cards off screen are skipped.
  */
-export async function mountStories(canvas: HTMLCanvasElement, cards: StoryCard[], still: boolean) {
+export async function mountStories(canvas: HTMLCanvasElement, cards: StoryCard[], still: boolean, pause: Pause) {
   const font = getComputedStyle(canvas).fontFamily;
   await document.fonts.load(`700 40px ${font}`, "৳").catch(() => undefined);
-  return run(canvas, 24, ({ renderer, scene, camera }) => {
+  return run(canvas, 24, pause, async ({ renderer, scene, camera }) => {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.VSMShadowMap;
     renderer.shadowMap.autoUpdate = false;
-    renderer.setScissorTest(true);
     scene.environment = daylight(renderer);
     scene.environmentIntensity = 0.85;
     sunFor(scene, cards.length);
-    const stories = cards.map(({ group, row }, i) => {
+    const stories: ReturnType<(typeof STORIES)[string][number]>[] = [];
+    for (const { group, row } of cards) {
+      await pause();
       const story = STORIES[group][row](font);
-      story.group.position.x = i * APART;
+      story.group.position.x = stories.length * APART;
       scene.add(story.group);
-      return story;
-    });
+      stories.push(story);
+    }
 
     let shadows = false;
     return ({ seconds, height }) => {
@@ -62,6 +64,8 @@ export async function mountStories(canvas: HTMLCanvasElement, cards: StoryCard[]
         if (seen) stories[i].update(clamp(p.get()), still ? 0 : seconds);
         return { seen, left: at.left - page.left, bottom: height - (at.bottom - page.top), wide: at.width, high: at.height };
       });
+      if (!views.some((v) => v.seen)) return true;
+      renderer.setScissorTest(true);
       // Soft shadows cost the most, and nobody sees them trail by one frame.
       shadows = !shadows;
       renderer.shadowMap.needsUpdate = shadows;

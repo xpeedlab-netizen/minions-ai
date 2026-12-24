@@ -1,7 +1,7 @@
 import { cancelFrame, frame } from "framer-motion";
 import { callProgressAt, lineStart } from "./callTiming";
 import { clamp01 } from "./motion";
-import { jumpTo } from "./SmoothScroll";
+import { jumpTo } from "./scroll";
 
 const NUDGE = 70;
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Tab"]);

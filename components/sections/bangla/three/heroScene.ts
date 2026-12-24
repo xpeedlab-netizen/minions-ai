@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 import { proof, type Lang } from "@/lib/data/bangla-copy";
+import type { Pause } from "../loadQueue";
 import { C, mix, run, smooth, studio, track } from "./kit";
 import { makeLights, numberPlaces } from "./lights";
 import { makePhone } from "./phone";
@@ -45,7 +46,7 @@ function glow() {
 }
 
 /** Many ringing calls become one voice, then the count of every call made. */
-export async function mountHero(canvas: HTMLCanvasElement, progress: MotionValue<number>, lang: Lang) {
+export async function mountHero(canvas: HTMLCanvasElement, progress: MotionValue<number>, lang: Lang, pause: Pause) {
   const font = getComputedStyle(canvas).fontFamily;
   // The canvas can only use weights that have already loaded.
   await Promise.all(["500", "600", "700"].map((w) => document.fonts.load(`${w} 40px ${font}`, "এআই ২,১০০+"))).catch(() => undefined);
@@ -57,19 +58,25 @@ export async function mountHero(canvas: HTMLCanvasElement, progress: MotionValue
   };
   window.addEventListener("pointermove", follow, { passive: true });
 
-  const stop = await run(canvas, 26, ({ renderer, scene, camera }) => {
+  const stop = await run(canvas, 26, pause, async ({ renderer, scene, camera }) => {
     scene.environment = studio(renderer, "#33474c", [
       { at: [-7, 3, 3], size: [2.6, 11], power: 14 },
       { at: [7, 1, 1], size: [2, 11], power: 12, colour: C.tealLight },
       { at: [0, 8, 2], size: [9, 2.5], power: 6 },
       { at: [3, -6, 5], size: [6, 2], power: 3, colour: C.coral },
     ]);
+    await pause();
     const screen = makeScreen(font, lang);
+    await pause();
     const phone = makePhone(screen.material);
+    await pause();
     const { points, uniforms: u, gap } = makeLights(numberPlaces(proof.number[lang], font));
     const halo = glow();
     scene.add(halo.light, phone, points);
-    screen.textures.forEach((t) => renderer.initTexture(t));
+    for (const texture of screen.textures) {
+      await pause();
+      renderer.initTexture(texture);
+    }
     const lean = { x: 0, y: 0 };
 
     return ({ seconds, delta, width, height }) => {

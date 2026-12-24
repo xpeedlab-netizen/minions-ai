@@ -101,4 +101,4 @@ function followUp(): Thing {
 }
 
 /** One thing per job, in the order of `jobs` in the copy file. */
-export const makeThings = (font: string): Thing[] => [bag(), delivery(), dues(font), booking(), question(font), followUp()];
+export const THINGS: ((font: string) => Thing)[] = [bag, delivery, dues, booking, question, followUp];

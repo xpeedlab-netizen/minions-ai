@@ -4,7 +4,7 @@ import WhatsAppFloatingButton from "@/components/layout/WhatsAppFloatingButton";
 import Button from "@/components/ui/Button";
 import { nav, type Lang } from "@/lib/data/bangla-copy";
 import { T } from "./lang";
-import { jumpTo } from "./SmoothScroll";
+import { jumpTo } from "./scroll";
 
 const LANGS: { id: Lang; label: string; name: string }[] = [
   { id: "bn", label: "বাংলা", name: "Bangla" },

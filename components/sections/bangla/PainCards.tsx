@@ -58,7 +58,7 @@ function PainCard({ group, index, p, flat, space, onOpen }: { group: Group; inde
 
 /** One card per business, all in view. Each plays its most familiar problem; the rest open from the card. */
 export default function PainCards() {
-  const { layer, spaces, plays, state } = useStories(FIRST_ROWS, 1500);
+  const { layer, spaces, plays, state } = useStories(FIRST_ROWS);
   const [open, setOpen] = useState<Group | null>(null);
 
   // The cards are drawn, so the visitor is near: fetch the panels' pictures before anyone asks.

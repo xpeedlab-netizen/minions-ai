@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
 import { useAnimationFrame, useMotionValue, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { isGliding } from "./scroll";
 
 /** Starts false, like the server, then follows the browser. */
 function useMedia(media: string) {
@@ -37,13 +38,15 @@ export function useProgress(ref: RefObject<HTMLElement | null>, offset: Offset):
 
 /**
  * The same progress with a little weight to it: it glides after the scroll and settles softly.
- * This is what makes touch flicks and fast wheels look filmed instead of jumpy.
+ * This is what makes touch flicks look filmed instead of jumpy. The wheel is already smoothed
+ * once, so there it follows closely: twice smoothed feels like it trails behind the hand.
  */
-export function useGlide(p: MotionValue<number>, pull = 9) {
+export function useGlide(p: MotionValue<number>) {
   const glide = useMotionValue(p.get());
   useAnimationFrame((_, delta) => {
     const gap = p.get() - glide.get();
     if (gap === 0) return;
+    const pull = isGliding() ? 26 : 9;
     const next = Math.abs(gap) < 0.00004 ? p.get() : glide.get() + gap * (1 - Math.exp((-Math.min(delta, 50) / 1000) * pull));
     glide.set(next);
   });

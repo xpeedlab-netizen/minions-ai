@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
+import type { Lang } from "@/lib/data/bangla-copy";
+import type { Pause } from "../loadQueue";
 import { C, block, mix, paint, run, smooth, solid } from "./kit";
 import { daylight, lights } from "./daylight";
 import { LETTER, TICK, agent, badge, handset, sack, show } from "./props";
@@ -95,19 +97,22 @@ function launch() {
 }
 
 /** The three setup steps, side by side, in one picture. */
-export async function mountSetup(canvas: HTMLCanvasElement, progress: MotionValue<number>) {
-  return run(canvas, 22, ({ renderer, scene, camera }) => {
+export async function mountSetup(canvas: HTMLCanvasElement, progress: MotionValue<number>, _: Lang, pause: Pause) {
+  return run(canvas, 22, pause, async ({ renderer, scene, camera }) => {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.VSMShadowMap;
     scene.environment = daylight(renderer);
     scene.environmentIntensity = 0.85;
     const sun = lights(scene);
     Object.assign(sun.shadow.camera, { left: -8, right: 8 });
-    const steps = [gather(), test(), launch()];
-    steps.forEach((step, i) => {
-      step.group.position.x = (i - 1) * APART;
+    const steps: ReturnType<typeof gather>[] = [];
+    for (const make of [gather, test, launch]) {
+      await pause();
+      const step = make();
+      step.group.position.x = (steps.length - 1) * APART;
       scene.add(step.group);
-    });
+      steps.push(step);
+    }
     return ({ seconds, width, height }) => {
       const p = progress.get();
       // Far enough that three sets fill the width exactly, so each stands over its own step.

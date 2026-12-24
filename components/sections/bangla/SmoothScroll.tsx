@@ -5,14 +5,7 @@ import { cancelFrame, frame } from "framer-motion";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useReducedMotionSafe } from "./motion";
-
-let current: Lenis | null = null;
-
-/** Goes straight to a place on the page and drops any glide still running. */
-export function jumpTo(top: number) {
-  if (current) current.scrollTo(top, { immediate: true, force: true });
-  else window.scrollTo({ top });
-}
+import { setWheel, watchScroll } from "./scroll";
 
 /**
  * Turns stepped mouse-wheel ticks into one continuous glide. It runs on framer's frame loop,
@@ -21,14 +14,15 @@ export function jumpTo(top: number) {
  */
 export default function SmoothScroll() {
   const reduce = useReducedMotionSafe();
+  useEffect(watchScroll, []);
   useEffect(() => {
     if (reduce) return;
     const lenis = new Lenis({ autoRaf: false, lerp: 0.1, wheelMultiplier: 0.9, anchors: { offset: -64 } });
-    current = lenis;
+    setWheel(lenis);
     const tick = ({ timestamp }: { timestamp: number }) => lenis.raf(timestamp);
     frame.setup(tick, true);
     return () => {
-      current = null;
+      setWheel(null);
       cancelFrame(tick);
       lenis.destroy();
     };

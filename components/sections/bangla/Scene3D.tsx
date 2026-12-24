@@ -4,15 +4,15 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { MotionValue } from "framer-motion";
 import type { Lang } from "@/lib/data/bangla-copy";
 import { LangContext } from "./lang";
+import { inTurn, type Pause } from "./loadQueue";
 
-export type Mount = (canvas: HTMLCanvasElement, progress: MotionValue<number>, lang: Lang) => Promise<() => void>;
+export type Mount = (canvas: HTMLCanvasElement, progress: MotionValue<number>, lang: Lang, pause: Pause) => Promise<() => void>;
 
 /**
  * A 3D scene that loads after the page is readable, then fades in. `load` must be a constant
- * function. `wait` holds it back in milliseconds, so scenes further down don't compete with
- * the first one. If the browser has no WebGL, `onFail` lets the section show its plain version.
+ * function. If the browser has no WebGL, `onFail` lets the section show its plain version.
  */
-export default function Scene3D({ load, progress, onFail, wait = 0 }: { load: () => Promise<Mount>; progress: MotionValue<number>; onFail?: () => void; wait?: number }) {
+export default function Scene3D({ load, progress, onFail }: { load: () => Promise<Mount>; progress: MotionValue<number>; onFail?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const lang = useContext(LangContext);
@@ -30,9 +30,11 @@ export default function Scene3D({ load, progress, onFail, wait = 0 }: { load: ()
     // A fresh canvas each time: a released one can't be drawn on again.
     const el = box.cloneNode() as HTMLCanvasElement;
     box.parentElement?.appendChild(el);
-    new Promise((go) => setTimeout(go, wait))
-      .then(() => (gone ? Promise.reject(new Error("left")) : load()))
-      .then((mount) => (gone ? undefined : mount(el, progress, lang)))
+    inTurn(box.parentElement ?? box, async (pause) => {
+      const mount = gone ? undefined : await load();
+      await pause();
+      return gone ? undefined : mount?.(el, progress, lang, pause);
+    })
       .then((end) => {
         if (gone) end?.();
         else {
@@ -50,7 +52,7 @@ export default function Scene3D({ load, progress, onFail, wait = 0 }: { load: ()
       stop?.();
       el.remove();
     };
-  }, [load, progress, lang, wait]);
+  }, [load, progress, lang]);
 
   return (
     <div className={`absolute inset-0 transition-opacity duration-1000 ease-out ${ready ? "opacity-100" : "opacity-0"}`} aria-hidden="true">

@@ -20,7 +20,7 @@ export default function SetupSteps() {
           <T v={setup.title} />
         </Heading>
         <div ref={stage} className="relative -mx-4 mt-8 aspect-[2/1] sm:mx-0 md:aspect-[3.1/1]">
-          <Scene3D load={loadSetup} progress={p} wait={2500} />
+          <Scene3D load={loadSetup} progress={p} />
         </div>
         <ol className="mt-8 grid gap-10 md:grid-cols-3 md:gap-0">
           {setup.steps.map((step, i) => (

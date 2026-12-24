@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { animate, motionValue, type MotionValue } from "framer-motion";
+import { inTurn } from "./loadQueue";
 import { useReducedMotionSafe } from "./motion";
 
 export type StoryRef = { group: string; row: number };
@@ -11,9 +12,9 @@ const SECONDS = 7;
 
 /**
  * Loads one 3D layer for a set of cards. Put `layer` over the cards, give the room each scene
- * gets to `spaces`, and each card's own progress to `usePlay`. `items` must be a constant list. `wait` holds the loading back.
+ * gets to `spaces`, and each card's own progress to `usePlay`. `items` must be a constant list.
  */
-export function useStories(items: StoryRef[], wait = 0) {
+export function useStories(items: StoryRef[]) {
   const layer = useRef<HTMLDivElement>(null);
   const spaces = useRef<(HTMLElement | null)[]>([]);
   const plays = useMemo(() => items.map(() => motionValue(0)), [items]);
@@ -26,16 +27,20 @@ export function useStories(items: StoryRef[], wait = 0) {
     // A fresh canvas each time: a released one can't be drawn on again.
     const canvas = document.createElement("canvas");
     canvas.className = "block size-full font-body";
-    layer.current?.appendChild(canvas);
-    const timer = setTimeout(async () => {
+    const box = layer.current;
+    if (!box) return;
+    box.appendChild(canvas);
+    inTurn(box, async (pause) => {
+      if (gone) return;
       try {
         const { mountStories } = await import("./three/storyCards");
+        await pause();
         const cards = items.flatMap((item, i) => {
           const space = spaces.current[i];
           return space ? [{ ...item, space, p: plays[i] }] : [];
         });
         if (gone || !cards.length) return;
-        const end = await mountStories(canvas, cards, still);
+        const end = await mountStories(canvas, cards, still, pause);
         if (gone) return end();
         stop = end;
         setState("ready");
@@ -44,14 +49,13 @@ export function useStories(items: StoryRef[], wait = 0) {
         console.warn("3D scenes unavailable:", error);
         setState("failed");
       }
-    }, wait);
+    });
     return () => {
       gone = true;
-      clearTimeout(timer);
       stop?.();
       canvas.remove();
     };
-  }, [items, plays, still, wait]);
+  }, [items, plays, still]);
 
   return { layer, spaces, plays, state };
 }

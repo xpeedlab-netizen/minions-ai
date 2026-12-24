@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { cancelFrame, frame } from "framer-motion";
+import { isBuilding, type Pause } from "../loadQueue";
+import { isResting } from "../scroll";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 /** Brand tokens from app/globals.css, for materials. */
@@ -88,40 +90,70 @@ export function release(root: THREE.Object3D) {
 export type Frame = { seconds: number; delta: number; width: number; height: number };
 export type View = { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera };
 
+/** Puts every shape, picture and shader on the graphics card a few at a time, so nothing hitches when it first appears. */
+async function warmUp({ renderer, scene, camera }: View, pause: Pause) {
+  await renderer.compileAsync(scene, camera);
+  const before = new Map<THREE.Object3D, boolean>();
+  const drawn: THREE.Object3D[] = [];
+  scene.traverse((o) => {
+    before.set(o, o.visible);
+    const draws = "material" in o;
+    if (draws) drawn.push(o);
+    o.visible = !draws;
+  });
+  for (let i = 0; i < drawn.length; i += 5) {
+    await pause();
+    const few = drawn.slice(i, i + 5);
+    few.forEach((o) => (o.visible = true));
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    few.forEach((o) => (o.visible = false));
+  }
+  before.forEach((visible, o) => (o.visible = visible));
+  renderer.clear();
+}
+
 /**
  * Runs a 3D scene on framer's own frame loop, so it moves in step with the page text.
  * It sleeps off screen, and lowers its resolution if the device can't keep up.
  * `build` returns the frame function; if that one returns true, it has done its own drawing.
+ * It should `pause` between its heavy pieces.
  */
-export async function run(canvas: HTMLCanvasElement, fov: number, build: (view: View) => (f: Frame) => boolean | void) {
+export async function run(canvas: HTMLCanvasElement, fov: number, pause: Pause, build: (view: View) => Promise<(f: Frame) => boolean | void>) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
-  const draw = build({ renderer, scene, camera });
+  await pause();
+  const draw = await build({ renderer, scene, camera });
+  await pause();
   const box = canvas.parentElement ?? canvas;
   let ratio = Math.min(window.devicePixelRatio || 1, 1.75);
   let last = 0;
   let slow = 0;
   let frames = 0;
+  let tooSlow = false;
 
   const size = () => {
     if (!box.clientWidth || !box.clientHeight) return;
     // Phones refuse to draw taller than 4096 pixels.
-    renderer.setPixelRatio(Math.min(ratio, 4096 / box.clientHeight));
-    renderer.setSize(box.clientWidth, box.clientHeight, false);
+    // Both at once: setting the ratio and the size apart makes the browser rebuild the canvas twice.
+    renderer.setDrawingBufferSize(box.clientWidth, box.clientHeight, Math.min(ratio, 4096 / box.clientHeight));
     camera.aspect = box.clientWidth / box.clientHeight;
     camera.updateProjectionMatrix();
   };
   const watchSpeed = (ms: number) => {
-    if (ms > 250) return;
-    frames++;
-    if (ms > 21) slow++;
-    if (frames < 50) return;
-    if (slow > 20 && ratio > 0.8) {
+    // A new resolution takes a few frames' time itself, so it waits until nobody is scrolling.
+    if (tooSlow && isResting()) {
+      tooSlow = false;
       ratio = Math.max(0.8, ratio - 0.25);
       size();
     }
+    if (ms > 250 || isBuilding()) return;
+    frames++;
+    if (ms > 21) slow++;
+    if (frames < 50) return;
+    if (slow > 20 && ratio > 0.8) tooSlow = true;
     frames = slow = 0;
   };
   const tick = ({ timestamp }: { timestamp: number }) => {
@@ -133,15 +165,8 @@ export async function run(canvas: HTMLCanvasElement, fov: number, build: (view: 
   };
 
   size();
-  // Get every shader and shape onto the graphics card now, so nothing hitches when it first appears.
-  await renderer.compileAsync(scene, camera);
-  const hidden: THREE.Object3D[] = [];
-  scene.traverse((o) => {
-    if (!o.visible) hidden.push(o);
-    o.visible = true;
-  });
-  renderer.render(scene, camera);
-  hidden.forEach((o) => (o.visible = false));
+  await pause();
+  await warmUp({ renderer, scene, camera }, pause);
   tick({ timestamp: performance.now() });
   last = 0;
   const resize = new ResizeObserver(size);

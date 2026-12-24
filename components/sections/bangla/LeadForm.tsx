@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import RecaptchaField from "@/components/ui/RecaptchaField";
@@ -21,6 +21,25 @@ function Field({ id, label, children }: { id: string; label: Copy; children: Rea
         <T v={label} />
       </label>
       {children}
+    </div>
+  );
+}
+
+/** Google's box brings a lot of code, so it is fetched when the visitor gets near the form. */
+function Captcha({ onToken }: { onToken: (token: string | null) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const seen = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "100% 0px" });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+  return (
+    // Its height is kept from the start. The box is a fixed 304px, wider than the form on the smallest phones.
+    <div ref={box} className={`max-[375px]:w-0 max-[375px]:origin-left max-[375px]:scale-[0.78] ${NEEDS_CAPTCHA ? "min-h-[78px]" : ""}`}>
+      {near && <RecaptchaField onVerify={onToken} onExpired={() => onToken(null)} hl="bn" />}
     </div>
   );
 }
@@ -92,10 +111,7 @@ export default function LeadForm({ onVolume }: { onVolume: (volume: string) => v
       <Field id="bn-need" label={form.need}>
         <textarea id="bn-need" name="need" rows={3} className={`${INPUT} py-3`} />
       </Field>
-      {/* The Google box is a fixed 304px, wider than the form on the smallest phones. */}
-      <div className="max-[375px]:w-0 max-[375px]:origin-left max-[375px]:scale-[0.78]">
-        <RecaptchaField onVerify={setToken} onExpired={() => setToken(null)} hl="bn" />
-      </div>
+      <Captcha onToken={setToken} />
       {error && (
         <p role="alert" className="text-lg text-coral-text">
           <T v={error} />

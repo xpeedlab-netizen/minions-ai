@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 import type { Lang } from "@/lib/data/bangla-copy";
+import type { Pause } from "../loadQueue";
 import { ALL, FIRST, SPOTS, STEP } from "../jobsTiming";
 import { C, clamp, mix, run, smooth, studio, track } from "./kit";
-import { makeThings } from "./jobThings";
+import { THINGS, type Thing } from "./jobThings";
 import { PHONE, makePhone } from "./phone";
 import { agent } from "./props";
 import { makeNameScreen } from "./screen";
@@ -33,20 +34,25 @@ function lamps(scene: THREE.Scene) {
 }
 
 /** One job at a time comes out of the phone and goes back in. Then all six stand around it. */
-export async function mountJobs(canvas: HTMLCanvasElement, progress: MotionValue<number>, lang: Lang) {
+export async function mountJobs(canvas: HTMLCanvasElement, progress: MotionValue<number>, lang: Lang, pause: Pause) {
   const font = getComputedStyle(canvas).fontFamily;
   await Promise.all(["600", "700"].map((w) => document.fonts.load(`${w} 40px ${font}`, "এআই৳?"))).catch(() => undefined);
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  return run(canvas, 26, ({ renderer, scene, camera }) => {
+  return run(canvas, 26, pause, async ({ renderer, scene, camera }) => {
     scene.environment = studio(renderer, "#4a6066", [
       { at: [-7, 3, 3], size: [2.6, 11], power: 12 },
       { at: [7, 1, 1], size: [2, 11], power: 9, colour: C.tealLight },
       { at: [0, 8, 2], size: [9, 2.5], power: 6 },
     ]);
     lamps(scene);
+    await pause();
     const { phone, voice } = agentPhone(font, lang);
-    const things = makeThings(font);
+    const things: Thing[] = [];
+    for (const make of THINGS) {
+      await pause();
+      things.push(make(font));
+    }
     scene.add(phone, ...things.map((t) => t.group));
     const last = things.length - 1;
 

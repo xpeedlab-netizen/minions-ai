@@ -83,7 +83,7 @@ export default function JobsScene() {
           <T v={call.agent} />
         </h2>
         <JobList className="sr-only" />
-        <Scene3D load={loadJobs} progress={p} onFail={() => setFailed(true)} wait={1200} />
+        <Scene3D load={loadJobs} progress={p} onFail={() => setFailed(true)} />
         <div className="pointer-events-none absolute inset-0 mx-auto max-w-7xl" aria-hidden="true">
           {!reduce && <OneByOne p={p} />}
         </div>

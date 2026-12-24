@@ -165,7 +165,7 @@ export default function RootLayout({
         "foundingDate": "2026",
         "contactPoint": {
           "@type": "ContactPoint",
-          "telephone": "+8801516538025",
+          "telephone": "+8801892633818",
           "email": "hello@getminions.ai",
           "contactType": "customer support and sales",
           "availableLanguage": "English"

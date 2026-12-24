@@ -13,10 +13,10 @@
  * to derive the dial form with `.replace(/\D/g, "")`, which silently dropped the
  * country code; `tel:` wants E.164.
  */
-export const SITE_PHONE_NUMBER: string = "+880 1516-538025";
-export const SITE_PHONE_TEL: string = "+8801516538025";
-export const SITE_WHATSAPP_NUMBER: string = "01516538025";
-export const SITE_WHATSAPP_URL: string = "https://wa.me/8801516538025";
+export const SITE_PHONE_NUMBER: string = "+880 1892-633818";
+export const SITE_PHONE_TEL: string = "+8801892633818";
+export const SITE_WHATSAPP_NUMBER: string = "01892633818";
+export const SITE_WHATSAPP_URL: string = "https://wa.me/8801892633818";
 export const BOOKING_CALENDAR_URL: string = "/contact";
 
 /**

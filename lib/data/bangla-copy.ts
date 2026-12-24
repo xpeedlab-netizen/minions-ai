@@ -24,6 +24,7 @@ export const nav = {
 } satisfies Record<string, Copy>;
 
 export const footer = {
+  line: { en: "Don't miss the next one. Talk to us now.", bn: "পরের কলটা যেন মিস না হয়। এখনই কথা বলুন।" },
   address: { en: "Mirpur DOHS, Dhaka", bn: "মিরপুর ডিওএইচএস, ঢাকা" },
   privacy: { en: "Privacy", bn: "প্রাইভেসি" },
   terms: { en: "Terms", bn: "শর্তাবলি" },

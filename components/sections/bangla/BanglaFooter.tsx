@@ -41,6 +41,9 @@ export default function BanglaFooter() {
         <Heading>
           <T v={hero.title} />
         </Heading>
+        <p className="mt-4 text-balance text-lg text-ink/75 sm:text-xl">
+          <T v={footer.line} />
+        </p>
         <a
           href={`tel:${SITE_PHONE_TEL}`}
           className="mt-7 inline-flex min-h-14 items-center gap-3 rounded-full bg-white py-2 pl-2 pr-6 text-lg font-bold text-ink shadow-lg transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.98]"

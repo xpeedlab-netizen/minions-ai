@@ -30,3 +30,26 @@
     transform: translateY(14px) scale(0.97);
   }
 }
+
+/* A business card opening into its full list of problems. */
+@media (prefers-reduced-motion: no-preference) {
+  .pain-dialog[open] {
+    animation: pain-open 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .pain-dialog[open]::backdrop {
+    animation: pain-shade 0.2s ease-out;
+  }
+}
+
+@keyframes pain-open {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes pain-shade {
+  from {
+    opacity: 0;
+  }
+}

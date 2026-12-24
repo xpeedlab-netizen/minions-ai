@@ -16,9 +16,6 @@ function useMedia(media: string) {
   return useSyncExternalStore(subscribe, () => window.matchMedia(media).matches, () => false);
 }
 
-/** Tailwind's lg: where the problem panels pin. */
-export const useIsDesktop = () => useMedia("(min-width: 1024px)");
-
 /** framer's useReducedMotion is already true on the first client render, which breaks
  *  hydration here because it changes the markup. This one starts false, like the server. */
 export function useReducedMotionSafe() {

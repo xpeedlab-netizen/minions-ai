@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 import { C, block, mix, paint, run, smooth, solid } from "./kit";
-import { daylight, lights } from "./painStage";
+import { daylight, lights } from "./daylight";
 import { LETTER, TICK, agent, badge, handset, sack, show } from "./props";
 
 const APART = 4.6;

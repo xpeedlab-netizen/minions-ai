@@ -24,7 +24,7 @@ const parcelTrip: Make = () => {
   yes.position.copy(no.position);
   const helper = agent();
   helper.group.position.set(0, 1.75, -0.35);
-  for (let i = 0; i < 9; i++) group.add(solid(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 20), paint(C.sand, 0.8), [-1.2 + i * 0.3, 0.016, 1.25]));
+  for (let i = 0; i < 9; i++) group.add(solid(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 20), paint(C.white, 0.8), [-1.2 + i * 0.3, 0.016, 1.25]));
   group.add(from, to, box, no, yes, helper.group);
   return {
     group,

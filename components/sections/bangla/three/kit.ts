@@ -91,8 +91,9 @@ export type View = { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: 
 /**
  * Runs a 3D scene on framer's own frame loop, so it moves in step with the page text.
  * It sleeps off screen, and lowers its resolution if the device can't keep up.
+ * `build` returns the frame function; if that one returns true, it has done its own drawing.
  */
-export async function run(canvas: HTMLCanvasElement, fov: number, build: (view: View) => (f: Frame) => void) {
+export async function run(canvas: HTMLCanvasElement, fov: number, build: (view: View) => (f: Frame) => boolean | void) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
@@ -106,7 +107,8 @@ export async function run(canvas: HTMLCanvasElement, fov: number, build: (view: 
 
   const size = () => {
     if (!box.clientWidth || !box.clientHeight) return;
-    renderer.setPixelRatio(ratio);
+    // Phones refuse to draw taller than 4096 pixels.
+    renderer.setPixelRatio(Math.min(ratio, 4096 / box.clientHeight));
     renderer.setSize(box.clientWidth, box.clientHeight, false);
     camera.aspect = box.clientWidth / box.clientHeight;
     camera.updateProjectionMatrix();
@@ -126,8 +128,8 @@ export async function run(canvas: HTMLCanvasElement, fov: number, build: (view: 
     const ms = last ? timestamp - last : 16;
     last = timestamp;
     watchSpeed(ms);
-    draw({ seconds: timestamp / 1000, delta: Math.min(ms, 50) / 1000, width: box.clientWidth, height: box.clientHeight });
-    renderer.render(scene, camera);
+    const drawn = draw({ seconds: timestamp / 1000, delta: Math.min(ms, 50) / 1000, width: box.clientWidth, height: box.clientHeight });
+    if (!drawn) renderer.render(scene, camera);
   };
 
   size();

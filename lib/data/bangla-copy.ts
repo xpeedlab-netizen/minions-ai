@@ -188,7 +188,6 @@ export const realCalls = {
 
 export const pains = {
   title: { en: "Do these sound familiar?", bn: "এই ঝামেলাগুলো চেনা লাগছে?" } as Copy,
-  pick: { en: "Choose your business", bn: "আপনার বিজনেস কোনটা?" } as Copy,
   groups: [
     {
       id: "shops",

@@ -8,7 +8,7 @@ import BanglaHero from "./BanglaHero";
 import JobsScene from "./JobsScene";
 import Results from "./Results";
 import RealCallsBand from "./RealCallsBand";
-import PainPicker from "./PainPicker";
+import PainCards from "./PainCards";
 import CallRecords from "./CallRecords";
 import SetupSteps from "./SetupSteps";
 import PriyaFaq from "./PriyaFaq";
@@ -29,7 +29,7 @@ export default function BanglaLanding() {
       <Results />
       <JobsScene />
       <RealCallsBand />
-      <PainPicker />
+      <PainCards />
       <CallRecords />
       <SetupSteps />
       <PriyaFaq />

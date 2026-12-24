@@ -2,6 +2,7 @@ import { after, type NextRequest } from "next/server";
 import nodemailer from "nodemailer";
 import { validateContact } from "@/lib/validation";
 import { sendMetaLead } from "@/lib/meta-capi";
+import { saveLeadToSheet } from "@/lib/lead-sheet";
 import { CONSENT_COOKIE, countryFromHeaders, metaAllowed, parseConsent } from "@/lib/consent";
 
 function escapeHtml(value: string) {
@@ -34,6 +35,54 @@ async function verifyRecaptcha(token: string): Promise<boolean> {
     return Boolean(data.success);
   } catch (err) {
     console.error("reCAPTCHA verification error:", err);
+    return false;
+  }
+}
+
+async function sendLeadEmail(lead: {
+  name: string;
+  contact: string;
+  contactType: string | undefined;
+  need: string;
+  attributionText: string;
+  attributionHtml: string;
+}): Promise<boolean> {
+  const { name, contact, contactType, need, attributionText, attributionHtml } = lead;
+  const smtpUser = process.env.CONTACT_SMTP_USER;
+  const smtpPass = process.env.CONTACT_SMTP_PASS;
+  const emailTo = process.env.CONTACT_EMAIL_TO;
+
+  if (!smtpUser || !smtpPass || !emailTo) {
+    console.error("Contact form: missing SMTP env vars");
+    return false;
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    auth: { user: smtpUser, pass: smtpPass },
+  });
+
+  try {
+    await transporter.sendMail({
+      from: `"Minions.AI Website" <${smtpUser}>`,
+      to: emailTo,
+      replyTo: contactType === "email" ? contact : undefined,
+      subject: `New contact form submission from ${name}`,
+      text: `Name: ${name}\nContact: ${contact} (${contactType})\n\nMessage:\n${need}\n\nAttribution:\n${attributionText}`,
+      html: `
+        <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+        <p><strong>Contact:</strong> ${escapeHtml(contact)} (<em>${contactType}</em>)</p>
+        <p><strong>Message:</strong></p>
+        <p>${escapeHtml(need).replace(/\n/g, "<br>")}</p>
+        <p><strong>Attribution:</strong></p>
+        <ul>${attributionHtml}</ul>
+      `,
+    });
+    return true;
+  } catch (err) {
+    console.error("Contact form: failed to send email", err);
     return false;
   }
 }
@@ -115,82 +164,59 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const smtpUser = process.env.CONTACT_SMTP_USER;
-  const smtpPass = process.env.CONTACT_SMTP_PASS;
-  const emailTo = process.env.CONTACT_EMAIL_TO;
+  // Either one is enough to say "sent": the lead has reached us.
+  const [emailed, saved] = await Promise.all([
+    sendLeadEmail({
+      name,
+      contact,
+      contactType: validation.type,
+      need,
+      attributionText,
+      attributionHtml,
+    }),
+    saveLeadToSheet({ name, contact, message: need, attribution }),
+  ]);
 
-  if (!smtpUser || !smtpPass || !emailTo) {
-    console.error("Contact form: missing SMTP env vars");
-    return Response.json(
-      { error: "Email is not configured on the server." },
-      { status: 500 },
-    );
-  }
-
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: { user: smtpUser, pass: smtpPass },
-  });
-
-  try {
-    await transporter.sendMail({
-      from: `"Minions.AI Website" <${smtpUser}>`,
-      to: emailTo,
-      replyTo: validation.type === "email" ? contact : undefined,
-      subject: `New contact form submission from ${name}`,
-      text: `Name: ${name}\nContact: ${contact} (${validation.type})\n\nMessage:\n${need}\n\nAttribution:\n${attributionText}`,
-      html: `
-        <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-        <p><strong>Contact:</strong> ${escapeHtml(contact)} (<em>${validation.type}</em>)</p>
-        <p><strong>Message:</strong></p>
-        <p>${escapeHtml(need).replace(/\n/g, "<br>")}</p>
-        <p><strong>Attribution:</strong></p>
-        <ul>${attributionHtml}</ul>
-      `,
-    });
-
-    // Server-side copy of the browser's Lead, scheduled only once the email has gone,
-    // so Meta never counts a lead we did not actually receive. after() keeps it off the
-    // visitor's response time. Same consent rule as the browser pixel (lib/consent.ts).
-    const metaEventId =
-      typeof body.metaEventId === "string" ? body.metaEventId.slice(0, 100) : "";
-    const metaConsent = metaAllowed(
-      parseConsent(request.cookies.get(CONSENT_COOKIE)?.value),
-      countryFromHeaders(request.headers),
-    );
-    if (
-      metaEventId &&
-      metaConsent &&
-      (validation.type === "email" || validation.type === "phone")
-    ) {
-      const fbclid = attribution.find(([key]) => key === "fbclid")?.[1];
-      const fbc =
-        request.cookies.get("_fbc")?.value ||
-        (fbclid ? `fb.1.${Date.now()}.${fbclid}` : undefined);
-      const contactType = validation.type;
-      after(() =>
-        sendMetaLead({
-          eventId: metaEventId,
-          name,
-          contact,
-          contactType,
-          sourceUrl: request.headers.get("referer") || undefined,
-          clientIp: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined,
-          userAgent: request.headers.get("user-agent") || undefined,
-          fbp: request.cookies.get("_fbp")?.value,
-          fbc,
-        }),
-      );
-    }
-
-    return Response.json({ ok: true }, { status: 200 });
-  } catch (err) {
-    console.error("Contact form: failed to send email", err);
+  if (!emailed && !saved) {
     return Response.json(
       { error: "Failed to send your message. Please try again." },
       { status: 502 },
     );
   }
+
+  // Server-side copy of the browser's Lead, scheduled only once the lead has reached us,
+  // so Meta never counts a lead we did not actually receive. after() keeps it off the
+  // visitor's response time. Same consent rule as the browser pixel (lib/consent.ts).
+  const metaEventId =
+    typeof body.metaEventId === "string" ? body.metaEventId.slice(0, 100) : "";
+  const metaConsent = metaAllowed(
+    parseConsent(request.cookies.get(CONSENT_COOKIE)?.value),
+    countryFromHeaders(request.headers),
+  );
+  if (
+    metaEventId &&
+    metaConsent &&
+    (validation.type === "email" || validation.type === "phone")
+  ) {
+    const fbclid = attribution.find(([key]) => key === "fbclid")?.[1];
+    const fbc =
+      request.cookies.get("_fbc")?.value ||
+      (fbclid ? `fb.1.${Date.now()}.${fbclid}` : undefined);
+    const contactType = validation.type;
+    after(() =>
+      sendMetaLead({
+        eventId: metaEventId,
+        name,
+        contact,
+        contactType,
+        sourceUrl: request.headers.get("referer") || undefined,
+        clientIp: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined,
+        userAgent: request.headers.get("user-agent") || undefined,
+        fbp: request.cookies.get("_fbp")?.value,
+        fbc,
+      }),
+    );
+  }
+
+  return Response.json({ ok: true }, { status: 200 });
 }

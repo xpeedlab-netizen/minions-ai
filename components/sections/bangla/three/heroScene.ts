@@ -108,6 +108,8 @@ export async function mountHero(canvas: HTMLCanvasElement, progress: MotionValue
         ball.mesh.scale.setScalar(Math.max(0.001, here));
         ball.mesh.position.set(0, -0.12, mix(0.1, 0.62, here));
         if (here > 0) ball.update(seconds % 3600, delta, lean);
+        // It buzzes in the hand while it rings.
+        phone.rotation.z += Math.sin(seconds * 70) * 0.014 * ball.ring();
       }
 
       const span = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;

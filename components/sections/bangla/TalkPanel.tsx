@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Mic, Square, Volume2 } from "lucide-react";
 import { call, realCalls, sampleCall, sampleVoice, talk } from "@/lib/data/bangla-copy";
 import { LangContext, T } from "./lang";
@@ -33,8 +33,28 @@ function Waiting({ wait, waits }: Pick<ReturnType<typeof useTalk>, "wait" | "wai
   );
 }
 
+/** It says so when connecting takes longer than people expect. */
+const SLOW_LINE_MS = 6000;
+
+function Ringing() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_LINE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p key={String(slow)} className="caption-in flex items-center justify-center gap-4 text-xl font-semibold leading-snug sm:text-2xl lg:justify-start lg:text-3xl lg:leading-snug">
+      <span className="relative size-3 shrink-0" aria-hidden="true">
+        <span className="absolute inset-0 rounded-full bg-coral motion-safe:animate-ping" />
+        <span className="absolute inset-0 rounded-full bg-coral" />
+      </span>
+      <T v={slow ? talk.stillRinging : talk.ringing} />
+    </p>
+  );
+}
+
 /** One big button to talk, one quiet one to hear the sample call instead. */
-export default function TalkPanel({ line, state, reply, wait, waits, audio, speaker, botBox, start, play, end, stopped }: ReturnType<typeof useTalk>) {
+export default function TalkPanel({ line, state, reply, wait, waits, ringing, audio, speaker, botBox, start, play, end, stopped }: ReturnType<typeof useTalk>) {
   const english = useContext(LangContext) === "en";
   const busy = state === "opening" || state === "listening" || state === "sample";
   const spoken = sampleCall[line];
@@ -51,6 +71,8 @@ export default function TalkPanel({ line, state, reply, wait, waits, audio, spea
           </p>
         ) : state === "listening" && wait !== "none" ? (
           <Waiting wait={wait} waits={waits} />
+        ) : ringing ? (
+          <Ringing />
         ) : state === "listening" && reply ? (
           <p key={reply} lang="bn" className="caption-in line-clamp-5 text-balance text-xl font-semibold leading-snug sm:text-2xl lg:text-3xl lg:leading-snug">
             {reply}

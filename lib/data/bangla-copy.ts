@@ -102,6 +102,9 @@ export const call = {
 export const talk = {
   title: { en: "Give it one minute. Just talk.", bn: "এক মিনিট কথা বলে দেখুন।" },
   start: { en: "Call Priya", bn: "প্রিয়াকে কল দিন" },
+  // While it rings: Parvej, 2026-12-25
+  ringing: { en: "Calling…", bn: "কল যাচ্ছে…" },
+  stillRinging: { en: "Almost there, still connecting…", bn: "আরেকটু, লাইন লাগছে…" },
   listening: { en: "Yes, go ahead.", bn: "জি, বলুন।" },
   end: { en: "Hang up", bn: "কল কাটুন" },
   // While she thinks for longer than usual, one after the other: Parvej picked all three on 2026-12-25

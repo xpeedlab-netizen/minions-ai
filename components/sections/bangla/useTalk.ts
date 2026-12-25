@@ -6,13 +6,16 @@ import { sampleCall } from "@/lib/data/bangla-copy";
 import { callProgressAt, spans } from "./callTiming";
 import { callPriya, LineError, readyBotCheck, type Trouble } from "./priyaLine";
 import { whenResting } from "./scroll";
-import { audioContext, hush, meter, voice } from "./talkSound";
+import { audioContext, hush, meter, startRinging, voice } from "./talkSound";
 import { makeTurns, THEIR_TURN, type Turn } from "./turns";
 
 export type TalkState = "idle" | "opening" | "listening" | "blocked" | Trouble | "sample";
 
 /** The part of the hero's scroll in which the ball is on screen. */
 const HERE = [0.2, 0.68] as const;
+
+/** Her first words should be on the screen this long after her voice. If they are not, stop saying that it rings. */
+const GREETING_MS = 1500;
 
 /** What stands in for her last words between the visitor's question and her answer. */
 export type Wait = "none" | "blank" | "dots" | "words";
@@ -27,10 +30,11 @@ export function useTalk(p: MotionValue<number>) {
   const [reply, setReply] = useState("");
   const [wait, setWait] = useState<Wait>("none");
   const [waits, setWaits] = useState(0);
+  const [ringing, setRinging] = useState(false);
   const whose = useRef<{ next: ReturnType<typeof makeTurns>; now: Turn }>({ next: makeTurns(), now: "visitor" });
   const speaker = useRef<HTMLAudioElement>(null);
   const botBox = useRef<HTMLDivElement>(null);
-  const phone = useRef<{ hangUp: AbortController; nodes: AudioNode[]; mic?: MediaStream; hers?: () => number; theirs?: () => number } | null>(null);
+  const phone = useRef<{ hangUp: AbortController; nodes: AudioNode[]; mic?: MediaStream; quiet?: () => void; hers?: () => number; theirs?: () => number } | null>(null);
   const turn = useRef(0);
   const near = useRef(false);
 
@@ -39,12 +43,14 @@ export function useTalk(p: MotionValue<number>) {
     const last = phone.current;
     phone.current = null;
     last?.hangUp.abort();
+    last?.quiet?.();
     last?.nodes.forEach((node) => node.disconnect());
     last?.mic?.getTracks().forEach((track) => track.stop());
     if (speaker.current) speaker.current.srcObject = null;
     audio.current?.pause();
     hush();
     setWait("none");
+    setRinging(false);
     setState(next);
   }, []);
 
@@ -71,6 +77,8 @@ export function useTalk(p: MotionValue<number>) {
     }
     if (mine !== turn.current) return now.mic.getTracks().forEach((track) => track.stop());
     now.theirs = listenTo(now.mic);
+    now.quiet = startRinging();
+    setRinging(true);
     try {
       await callPriya({
         mic: now.mic,
@@ -85,10 +93,13 @@ export function useTalk(p: MotionValue<number>) {
         onSaid: (text) => {
           setReply(text);
           setWait("none");
+          setRinging(false);
         },
         onEnd: () => mine === turn.current && end(),
       });
       if (mine !== turn.current) return;
+      // Before her greeting, so the mic does not send her the ringing.
+      now.quiet();
       voice.opening = false;
       setState("listening");
     } catch (error) {
@@ -121,7 +132,10 @@ export function useTalk(p: MotionValue<number>) {
 
   /** Her old words go as soon as the visitor has finished, which is how they see that they were heard. */
   const turned = (from: Turn, to: Turn) => {
-    if (to === "thinking") setWait("dots");
+    if (to === "agent") {
+      const mine = turn.current;
+      setTimeout(() => mine === turn.current && setRinging(false), GREETING_MS);
+    } else if (to === "thinking") setWait("dots");
     else if (to === "slow") {
       setWaits((n) => n + 1);
       setWait("words");
@@ -169,5 +183,5 @@ export function useTalk(p: MotionValue<number>) {
   const stopped = () => {
     if (state === "sample" && audio.current?.paused) end();
   };
-  return { state, line, said, reply, wait, waits, audio, speaker, botBox, start, play, end: () => end(), stopped };
+  return { state, line, said, reply, wait, waits, ringing, audio, speaker, botBox, start, play, end: () => end(), stopped };
 }

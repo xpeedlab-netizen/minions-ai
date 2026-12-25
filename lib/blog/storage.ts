@@ -35,8 +35,10 @@ export function calculateReadingTime(content: string): number {
 }
 
 // Fallback file readers
+// Reads must never create the folder: the live server's filesystem is read-only,
+// so a missing post would answer 500 instead of 404.
 function getPostsFromFiles(): BlogPost[] {
-  ensureDirectoryExists();
+  if (!fs.existsSync(BLOG_CONTENT_DIR)) return [];
   try {
     const fileNames = fs.readdirSync(BLOG_CONTENT_DIR);
     const posts: BlogPost[] = [];
@@ -64,7 +66,6 @@ function getPostsFromFiles(): BlogPost[] {
 }
 
 function getPostBySlugFromFile(slug: string): BlogPost | null {
-  ensureDirectoryExists();
   const filePath = path.join(BLOG_CONTENT_DIR, `${slug}.json`);
   if (!fs.existsSync(filePath)) {
     return null;

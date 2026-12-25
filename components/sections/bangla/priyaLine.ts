@@ -95,11 +95,13 @@ type Call = {
   signal: AbortSignal;
   onVoice: (stream: MediaStream) => void;
   onSaid: (text: string) => void;
+  /** Seconds left of the call, as her server counts them. */
+  onLeft: (seconds: number) => void;
   onEnd: (why?: Trouble) => void;
 };
 
 /** Rings Priya. Aborting `signal` hangs up, at any moment. Throws LineError if she cannot be reached. */
-export async function callPriya({ mic, botBox, signal, onVoice, onSaid, onEnd }: Call) {
+export async function callPriya({ mic, botBox, signal, onVoice, onSaid, onLeft, onEnd }: Call) {
   const line = await ask<{ enabled: boolean; site_key: string }>("config");
   signal.throwIfAborted();
   if (!line.enabled) throw new LineError("closed");
@@ -150,7 +152,8 @@ export async function callPriya({ mic, botBox, signal, onVoice, onSaid, onEnd }:
   let shown = "";
   poll.id = setInterval(async () => {
     try {
-      const { events } = await ask<{ events: Said[] }>("events", { token });
+      const { events, left } = await ask<{ events: Said[]; left?: number }>("events", { token });
+      if (left !== undefined && !signal.aborted) onLeft(left);
       // Only news is passed on, so her last words are not shown again while she thinks about the next.
       const upToHer = events.slice(0, events.findLastIndex(({ who }) => who === "priya") + 1);
       const news = JSON.stringify(upToHer.slice(-6));

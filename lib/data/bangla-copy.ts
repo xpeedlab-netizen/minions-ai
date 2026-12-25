@@ -107,6 +107,8 @@ export const talk = {
   stillRinging: { en: "Almost there, still connecting…", bn: "আরেকটু, লাইন লাগছে…" },
   listening: { en: "Yes, go ahead.", bn: "জি, বলুন।" },
   end: { en: "Hang up", bn: "কল কাটুন" },
+  // Before the clock of the call: "সময় বাকি ২:৪৫". Asked for by Parvej, 2026-12-25
+  left: { en: "Time left", bn: "সময় বাকি" },
   // While she thinks for longer than usual, one after the other: Parvej picked all three on 2026-12-25
   wait1: { en: "One second…", bn: "এক সেকেন্ড…" },
   wait2: { en: "Yes, just a moment…", bn: "জি, বলছি…" },

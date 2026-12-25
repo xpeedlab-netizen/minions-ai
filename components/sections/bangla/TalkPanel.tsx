@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useState } from "react";
-import { Mic, Square, Volume2 } from "lucide-react";
+import { Mic, Square, Timer, Volume2 } from "lucide-react";
 import { call, realCalls, sampleCall, sampleVoice, talk } from "@/lib/data/bangla-copy";
 import { LangContext, T } from "./lang";
 import type { TalkState, useTalk } from "./useTalk";
@@ -53,8 +53,25 @@ function Ringing() {
   );
 }
 
+/** Below this the clock turns coral: time to finish. */
+const SOON_S = 30;
+
+/** What is left of the call, next to the button that ends it. */
+function TimeLeft({ left }: { left: number }) {
+  const english = useContext(LangContext) === "en";
+  const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  return (
+    <p role="timer" className={`flex min-h-12 items-center gap-2 text-lg font-semibold tabular-nums transition-colors duration-500 ${left <= SOON_S ? "text-coral" : "text-white"}`}>
+      <Timer className="size-5" aria-hidden="true" />
+      <span>
+        <T v={talk.left} /> {english ? clock : clock.replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[Number(digit)])}
+      </span>
+    </p>
+  );
+}
+
 /** One big button to talk, one quiet one to hear the sample call instead. */
-export default function TalkPanel({ line, state, reply, wait, waits, ringing, audio, speaker, botBox, start, play, end, stopped }: ReturnType<typeof useTalk>) {
+export default function TalkPanel({ line, state, reply, wait, waits, ringing, left, audio, speaker, botBox, start, play, end, stopped }: ReturnType<typeof useTalk>) {
   const english = useContext(LangContext) === "en";
   const busy = state === "opening" || state === "listening" || state === "sample";
   const spoken = sampleCall[line];
@@ -92,13 +109,14 @@ export default function TalkPanel({ line, state, reply, wait, waits, ringing, au
           {busy ? <Square className="size-4 fill-current" aria-hidden="true" /> : <Mic className="size-6" strokeWidth={2.5} aria-hidden="true" />}
           <T v={state === "sample" ? realCalls.pause : busy ? talk.end : talk.start} />
         </button>
+        {state === "listening" && left !== null && <TimeLeft left={left} />}
         {!busy && (
           <button type="button" onClick={play} className="flex min-h-12 items-center gap-2 text-lg font-semibold underline-offset-8 hover:underline">
             <Volume2 className="size-5" aria-hidden="true" />
             <T v={call.listen} />
           </button>
         )}
-        <div ref={botBox} />
+        <div ref={botBox} className="empty:hidden" />
       </div>
       <audio ref={speaker} autoPlay />
       <audio ref={audio} data-real-call src={sampleVoice.src} preload="none" onPause={stopped} onEnded={stopped} />

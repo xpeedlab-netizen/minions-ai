@@ -17,6 +17,9 @@ const HERE = [0.2, 0.68] as const;
 /** Her first words should be on the screen this long after her voice. If they are not, stop saying that it rings. */
 const GREETING_MS = 1500;
 
+/** Her server counts whole seconds, and its answer takes a moment: smaller differences are nothing. */
+const CLOCK_OFF_MS = 2000;
+
 /** What stands in for her last words between the visitor's question and her answer. */
 export type Wait = "none" | "blank" | "dots" | "words";
 
@@ -31,6 +34,8 @@ export function useTalk(p: MotionValue<number>) {
   const [wait, setWait] = useState<Wait>("none");
   const [waits, setWaits] = useState(0);
   const [ringing, setRinging] = useState(false);
+  const [left, setLeft] = useState<number | null>(null);
+  const closesAt = useRef<number | null>(null);
   const whose = useRef<{ next: ReturnType<typeof makeTurns>; now: Turn }>({ next: makeTurns(), now: "visitor" });
   const speaker = useRef<HTMLAudioElement>(null);
   const botBox = useRef<HTMLDivElement>(null);
@@ -51,6 +56,8 @@ export function useTalk(p: MotionValue<number>) {
     hush();
     setWait("none");
     setRinging(false);
+    closesAt.current = null;
+    setLeft(null);
     setState(next);
   }, []);
 
@@ -94,6 +101,11 @@ export function useTalk(p: MotionValue<number>) {
           setReply(text);
           setWait("none");
           setRinging(false);
+        },
+        onLeft: (seconds) => {
+          // Her server is asked every 700 ms: the clock runs here, and is put right only when it is off.
+          const at = performance.now() + seconds * 1000;
+          if (closesAt.current === null || Math.abs(closesAt.current - at) > CLOCK_OFF_MS) closesAt.current = at;
         },
         onEnd: () => mine === turn.current && end(),
       });
@@ -148,6 +160,7 @@ export function useTalk(p: MotionValue<number>) {
 
   useAnimationFrame((time) => {
     if (state === "listening" && phone.current) {
+      if (closesAt.current !== null) setLeft(Math.max(0, Math.ceil((closesAt.current - performance.now()) / 1000)));
       const { hers, theirs } = phone.current;
       const from = whose.current.now;
       const to = whose.current.next(time, hers?.() ?? 0, theirs?.() ?? 0);
@@ -183,5 +196,5 @@ export function useTalk(p: MotionValue<number>) {
   const stopped = () => {
     if (state === "sample" && audio.current?.paused) end();
   };
-  return { state, line, said, reply, wait, waits, ringing, audio, speaker, botBox, start, play, end: () => end(), stopped };
+  return { state, line, said, reply, wait, waits, ringing, left, audio, speaker, botBox, start, play, end: () => end(), stopped };
 }

@@ -16,7 +16,7 @@ import { T } from "./lang";
 import { REST } from "./restStop";
 import { PRIYA_TALK } from "./talkSound";
 import { useTalk } from "./useTalk";
-import { useGlide, useProgress, useReducedMotionSafe, useSlice } from "./motion";
+import { paced, useGlide, useProgress, useReducedMotionSafe, useSlice } from "./motion";
 
 const loadHero = () => import("./three/heroScene").then((m) => m.mountHero);
 
@@ -110,8 +110,12 @@ function Count() {
   );
 }
 
-/** With Priya on the phone nothing has to be read along, so that part of the scroll is shorter. */
-const shorten = (p: MotionValue<number>) => (PRIYA_TALK ? [p, [0, 0.3, 0.58, 1], [0, TALK[0], TALK[1], 1]] : [p, [0, 1], [0, 1]]) as [MotionValue<number>, number[], number[]];
+/**
+ * With Priya on the phone nothing has to be read along, so that part of the scroll is shorter.
+ * The story slows to a standstill exactly where the scroll rests, and picks up again after it.
+ */
+const toRest = paced([[0, 0, 1], [0.24, 0.25, 1.05], [0.44, 0.45, 0], [0.62, 0.64, 1.05], [1, 1, 0.9]]);
+const pace = (p: number) => (PRIYA_TALK ? toRest(p) : p);
 
 /** The ball on the phone is Priya: talk to her, or hear the sample call and watch its order fill in. */
 function TalkBeats({ p }: { p: MotionValue<number> }) {
@@ -152,7 +156,7 @@ function SampleBeats({ p, section }: { p: MotionValue<number>; section: RefObjec
 
 function MovingHero({ onFail }: { onFail: () => void }) {
   const section = useRef<HTMLElement>(null);
-  const p = useTransform(...shorten(useGlide(useProgress(section, ["start start", "end end"]))));
+  const p = useTransform(useGlide(useProgress(section, ["start start", "end end"]), 16), pace);
   const copyOpacity = useTransform(p, [0.015, 0.075], [1, 0]);
   const copyY = useTransform(p, [0, 0.09], [0, -120]);
   const copyScale = useTransform(p, [0, 0.09], [1, 0.94]);

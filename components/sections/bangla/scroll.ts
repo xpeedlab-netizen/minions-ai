@@ -29,3 +29,12 @@ export function watchScroll() {
 }
 
 export const isResting = () => performance.now() - movedAt > 150;
+
+/** Runs `work` once the page has come to rest. */
+export function whenResting(work: () => void) {
+  const id = setInterval(() => {
+    if (!isResting()) return;
+    clearInterval(id);
+    work();
+  }, 100);
+}

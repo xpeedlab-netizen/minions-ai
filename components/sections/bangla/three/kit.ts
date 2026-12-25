@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { cancelFrame, frame } from "framer-motion";
-import { isBuilding, type Pause } from "../loadQueue";
-import { isResting } from "../scroll";
+import type { Pause } from "../loadQueue";
+import { sharpness, watchSpeed } from "./sharpness";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 /** Brand tokens from app/globals.css, for materials. */
@@ -128,38 +128,21 @@ export async function run(canvas: HTMLCanvasElement, fov: number, pause: Pause, 
   const draw = await build({ renderer, scene, camera });
   await pause();
   const box = canvas.parentElement ?? canvas;
-  let ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+  const changed = watchSpeed();
   let last = 0;
-  let slow = 0;
-  let frames = 0;
-  let tooSlow = false;
 
   const size = () => {
     if (!box.clientWidth || !box.clientHeight) return;
     // Phones refuse to draw taller than 4096 pixels.
     // Both at once: setting the ratio and the size apart makes the browser rebuild the canvas twice.
-    renderer.setDrawingBufferSize(box.clientWidth, box.clientHeight, Math.min(ratio, 4096 / box.clientHeight));
+    renderer.setDrawingBufferSize(box.clientWidth, box.clientHeight, Math.min(sharpness(), 4096 / box.clientHeight));
     camera.aspect = box.clientWidth / box.clientHeight;
     camera.updateProjectionMatrix();
-  };
-  const watchSpeed = (ms: number) => {
-    // A new resolution takes a few frames' time itself, so it waits until nobody is scrolling.
-    if (tooSlow && isResting()) {
-      tooSlow = false;
-      ratio = Math.max(0.8, ratio - 0.25);
-      size();
-    }
-    if (ms > 250 || isBuilding()) return;
-    frames++;
-    if (ms > 21) slow++;
-    if (frames < 50) return;
-    if (slow > 20 && ratio > 0.8) tooSlow = true;
-    frames = slow = 0;
   };
   const tick = ({ timestamp }: { timestamp: number }) => {
     const ms = last ? timestamp - last : 16;
     last = timestamp;
-    watchSpeed(ms);
+    if (changed(ms)) size();
     const drawn = draw({ seconds: timestamp / 1000, delta: Math.min(ms, 50) / 1000, width: box.clientWidth, height: box.clientHeight });
     if (!drawn) renderer.render(scene, camera);
   };

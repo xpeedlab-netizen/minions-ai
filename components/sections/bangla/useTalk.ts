@@ -5,6 +5,7 @@ import { useAnimationFrame, useMotionValue, useMotionValueEvent, type MotionValu
 import { sampleCall } from "@/lib/data/bangla-copy";
 import { callProgressAt, spans } from "./callTiming";
 import { callPriya, LineError, readyBotCheck, type Trouble } from "./priyaLine";
+import { whenResting } from "./scroll";
 import { audioContext, hush, meter, voice } from "./talkSound";
 
 export type TalkState = "idle" | "opening" | "listening" | "blocked" | Trouble | "sample";
@@ -130,7 +131,8 @@ export function useTalk(p: MotionValue<number>) {
     const away = at < HERE[0] || at > HERE[1];
     if (!away && !near.current) {
       near.current = true;
-      readyBotCheck().catch(() => {}); // Asked for again at the tap.
+      // Not in the middle of a swipe, where loading it would show as a stutter. Asked for again at the tap.
+      whenResting(() => readyBotCheck().catch(() => {}));
     }
     if (state !== "idle" && away) end();
   });

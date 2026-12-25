@@ -40,13 +40,14 @@ export function useProgress(ref: RefObject<HTMLElement | null>, offset: Offset):
  * The same progress with a little weight to it: it glides after the scroll and settles softly.
  * This is what makes touch flicks look filmed instead of jumpy. The wheel is already smoothed
  * once, so there it follows closely: twice smoothed feels like it trails behind the hand.
+ * `touch` is how closely it follows a finger.
  */
-export function useGlide(p: MotionValue<number>) {
+export function useGlide(p: MotionValue<number>, touch = 9) {
   const glide = useMotionValue(p.get());
   useAnimationFrame((_, delta) => {
     const gap = p.get() - glide.get();
     if (gap === 0) return;
-    const pull = isGliding() ? 26 : 9;
+    const pull = isGliding() ? 26 : touch;
     const next = Math.abs(gap) < 0.00004 ? p.get() : glide.get() + gap * (1 - Math.exp((-Math.min(delta, 50) / 1000) * pull));
     glide.set(next);
   });
@@ -56,6 +57,19 @@ export function useGlide(p: MotionValue<number>) {
 /** One slice of a longer progress, as its own 0 to 1. */
 export function useSlice(p: MotionValue<number>, from: number, to: number) {
   return useTransform(p, [from, to], [0, 1]);
+}
+
+/** A curve through points, each with its own speed there. Speed 0 is a standstill, with no jolt before or after. */
+export function paced(points: [at: number, value: number, speed: number][]) {
+  return (x: number) => {
+    const i = Math.max(1, points.findIndex(([at]) => x <= at));
+    const [x0, y0, v0] = points[i - 1];
+    const [x1, y1, v1] = points[i];
+    const d = x1 - x0;
+    const t = (x - x0) / d;
+    const u = 1 - t;
+    return y0 * u * u * (1 + 2 * t) + v0 * d * t * u * u + y1 * t * t * (3 - 2 * t) - v1 * d * t * t * u;
+  };
 }
 
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));

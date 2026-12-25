@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { voice } from "../talkSound";
 import { C, clamp, mix } from "./kit";
 
@@ -15,6 +16,13 @@ function directions() {
   });
 }
 
+/** One small ball. There are hundreds, each a few pixels wide, so it shares its corners and has only as many as show. */
+function bead() {
+  const geometry = new THREE.IcosahedronGeometry(0.03, 1);
+  geometry.deleteAttribute("uv");
+  return mergeVertices(geometry);
+}
+
 /** Quick to rise, slow to fall: that is what makes it look like breath and not like a meter. */
 const chase = (now: number, want: number, delta: number, up = 22, down = 6) => now + (want - now) * (1 - Math.exp(-delta * (want > now ? up : down)));
 
@@ -24,7 +32,7 @@ const chase = (now: number, want: number, delta: number, up = 22, down = 6) => n
  */
 export function makeVoiceBall() {
   const spots = directions();
-  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.03, 2), new THREE.MeshStandardMaterial({ roughness: 0.3 }), MANY);
+  const mesh = new THREE.InstancedMesh(bead(), new THREE.MeshStandardMaterial({ roughness: 0.3 }), MANY);
   mesh.frustumCulled = false;
   const calm = new THREE.Color(C.teal).lerp(new THREE.Color(C.tealLight), 0.55);
   const hers = new THREE.Color(C.cream);

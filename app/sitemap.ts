@@ -105,6 +105,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      // The Bangla voice agent page, for businesses in Bangladesh.
+      url: `${BASE_URL}/bangla`,
+      lastModified: new Date("2026-12-25T00:00:00.000Z"),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
       url: `${BASE_URL}/crm-automation`,
       lastModified: SITE_RELEASE_DATE,
       changeFrequency: "monthly",

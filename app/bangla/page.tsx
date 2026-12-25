@@ -24,9 +24,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/bangla" },
   openGraph: { title, description, url: "/bangla", images: [] },
   twitter: { card: "summary", title, description, images: [] },
-  // Hidden from search until Parvej's Bangla copy is complete. Remove at launch and
-  // add /bangla to app/sitemap.ts.
-  robots: { index: false, follow: true },
 };
 
 export default function BanglaPage() {

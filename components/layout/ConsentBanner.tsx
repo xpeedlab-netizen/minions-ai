@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   CONSENT_COOKIE,
   CONSENT_MAX_AGE,
@@ -40,6 +41,7 @@ function setMetaConsent(granted: boolean) {
 
 export default function ConsentBanner() {
   const [visible, setVisible] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     const open = () => setVisible(true);
@@ -65,7 +67,9 @@ export default function ConsentBanner() {
     return () => window.removeEventListener(OPEN_CONSENT_EVENT, open);
   }, []);
 
-  if (!visible) return null;
+  // Never shown on /bangla (Parvej, 2026-12-25): it covered the call button on phones.
+  // Visitors who would have been asked simply stay un-granted there, so nothing reaches Meta.
+  if (!visible || pathname === "/bangla") return null;
 
   const choose = (granted: boolean) => {
     writeConsent(granted ? "granted" : "denied");

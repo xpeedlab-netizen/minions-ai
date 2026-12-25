@@ -54,11 +54,6 @@ export default function TalkPanel({ line, state, reply, audio, speaker, botBox, 
             <T v={call.listen} />
           </button>
         )}
-        {(state === "idle" || state === "opening") && (
-          <p className="w-full text-sm text-white/75 max-lg:text-center">
-            <T v={talk.privacy} />
-          </p>
-        )}
         <div ref={botBox} />
       </div>
       <audio ref={speaker} autoPlay />

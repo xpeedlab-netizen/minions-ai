@@ -13,28 +13,8 @@ const HEADLINE: Partial<Record<TalkState, (typeof talk)[keyof typeof talk]>> = {
   closed: talk.closed,
 };
 
-const WAITS = [talk.wait1, talk.wait2, talk.wait3];
-
-/** Between the visitor's question and her answer: three soft dots, and words only if it takes long. */
-function Waiting({ wait, waits }: Pick<ReturnType<typeof useTalk>, "wait" | "waits">) {
-  if (wait === "blank") return null;
-  if (wait === "words")
-    return (
-      <p className="caption-in text-xl font-semibold leading-snug sm:text-2xl lg:text-3xl lg:leading-snug">
-        <T v={WAITS[(waits - 1) % WAITS.length]} />
-      </p>
-    );
-  return (
-    <div className="caption-in flex h-10 items-center justify-center gap-2.5 lg:justify-start" aria-hidden="true">
-      {[0, 200, 400].map((delay) => (
-        <span key={delay} className="size-3 rounded-full bg-coral motion-safe:animate-pulse" style={{ animationDelay: `${delay}ms`, animationDuration: "1.2s" }} />
-      ))}
-    </div>
-  );
-}
-
 /** One big button to talk, one quiet one to hear the sample call instead. */
-export default function TalkPanel({ line, state, reply, wait, waits, audio, speaker, botBox, start, play, end, stopped }: ReturnType<typeof useTalk>) {
+export default function TalkPanel({ line, state, reply, audio, speaker, botBox, start, play, end, stopped }: ReturnType<typeof useTalk>) {
   const english = useContext(LangContext) === "en";
   const busy = state === "opening" || state === "listening" || state === "sample";
   const spoken = sampleCall[line];
@@ -49,8 +29,6 @@ export default function TalkPanel({ line, state, reply, wait, waits, audio, spea
             <span lang="bn">{spoken.bn}</span>
             {english && <span className="mt-1 block text-base font-normal text-white/75">{spoken.en}</span>}
           </p>
-        ) : state === "listening" && wait !== "none" ? (
-          <Waiting wait={wait} waits={waits} />
         ) : state === "listening" && reply ? (
           <p key={reply} lang="bn" className="caption-in line-clamp-5 text-balance text-xl font-semibold leading-snug sm:text-2xl lg:text-3xl lg:leading-snug">
             {reply}

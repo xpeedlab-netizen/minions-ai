@@ -6,12 +6,11 @@ export const PRIYA_TALK = process.env.NEXT_PUBLIC_PRIYA_TALK === "1";
 export type Speaker = "nobody" | "visitor" | "agent";
 
 /** What the 3D ball listens to. Read every frame, so it stays outside React. */
-export const voice: { who: Speaker; opening: boolean; thinking: boolean; level: () => number } = { who: "nobody", opening: false, thinking: false, level: () => 0 };
+export const voice: { who: Speaker; opening: boolean; level: () => number } = { who: "nobody", opening: false, level: () => 0 };
 
 export function hush() {
   voice.who = "nobody";
   voice.opening = false;
-  voice.thinking = false;
   voice.level = () => 0;
 }
 

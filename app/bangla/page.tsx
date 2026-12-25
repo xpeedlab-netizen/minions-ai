@@ -1,18 +1,9 @@
 import type { Metadata } from "next";
-import { Anek_Bangla } from "next/font/google";
-import type { CSSProperties } from "react";
 import "./bangla.css";
+import { TWINS } from "@/lib/bangla-paths";
 import { pageTitle, shareTitle } from "@/lib/data/bangla-copy";
 import BanglaLanding from "@/components/sections/bangla/BanglaLanding";
-
-const anek = Anek_Bangla({ subsets: ["bengali", "latin"], display: "swap" });
-
-/* One family for Bangla and Latin. Re-pointing the two font variables here makes every
-   shared component (Button, SectionHeading) follow without its own override. */
-const fontVars = {
-  "--font-heading": anek.style.fontFamily,
-  "--font-body": anek.style.fontFamily,
-} as CSSProperties;
+import { fontVars } from "./font";
 
 const title = pageTitle.bn;
 const description =
@@ -21,7 +12,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: "/bangla" },
+  alternates: { canonical: "/bangla", languages: TWINS },
   openGraph: { title: shareTitle, description, url: "/bangla", images: [] },
   twitter: { card: "summary", title: shareTitle, description, images: [] },
 };

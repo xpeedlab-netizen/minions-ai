@@ -147,11 +147,16 @@ export async function callPriya({ mic, botBox, signal, onVoice, onSaid, onEnd }:
     changed();
   });
 
+  let shown = "";
   poll.id = setInterval(async () => {
     try {
       const { events } = await ask<{ events: Said[] }>("events", { token });
-      const last = events.findLast(({ who }) => who === "priya");
-      if (last && !signal.aborted) onSaid(last.text);
+      // Only news is passed on, so her last words are not shown again while she thinks about the next.
+      const upToHer = events.slice(0, events.findLastIndex(({ who }) => who === "priya") + 1);
+      const news = JSON.stringify(upToHer.slice(-6));
+      if (!upToHer.length || news === shown || signal.aborted) return;
+      shown = news;
+      onSaid(upToHer[upToHer.length - 1].text);
     } catch (error) {
       // Her side is over: she said goodbye, or the time is up. A lost request alone does not end the call.
       if (error instanceof LineError && !signal.aborted) onEnd();

@@ -13,10 +13,10 @@ type Group = (typeof pains.groups)[number];
 /** The finished 3D scenes, saved as pictures: building them live froze the panel for a second. */
 export const picture = (group: string, row: number) => `/images/illustrations/bangla-pains/${group}-${row}.webp`;
 
-function Problem({ row, src }: { row: { pain: Copy; fix: Copy }; src: string }) {
+export function Problem({ row, src, lazy = false }: { row: { pain: Copy; fix: Copy }; src: string; lazy?: boolean }) {
   return (
     <li className="row-span-3 grid grid-rows-subgrid gap-y-0 max-lg:py-7 max-lg:not-first:border-t max-lg:not-first:border-ink/15">
-      <Image src={src} alt="" width={663} height={420} unoptimized loading="eager" className="h-56 w-full object-contain sm:h-72 lg:h-60" />
+      <Image src={src} alt="" width={663} height={420} unoptimized loading={lazy ? "lazy" : "eager"} className="h-56 w-full object-contain sm:h-72 lg:h-60" />
       <p className="mt-3 text-pretty text-xl font-bold leading-relaxed">
         <T v={row.pain} />
       </p>

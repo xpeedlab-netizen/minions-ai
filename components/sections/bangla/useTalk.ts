@@ -7,14 +7,15 @@ import { callProgressAt, spans } from "./callTiming";
 import { callPriya, LineError, readyBotCheck, type Trouble } from "./priyaLine";
 import { whenResting } from "./scroll";
 import { audioContext, hush, meter, voice } from "./talkSound";
+import { makeTurns, THEIR_TURN, type Turn } from "./turns";
 
 export type TalkState = "idle" | "opening" | "listening" | "blocked" | Trouble | "sample";
 
 /** The part of the hero's scroll in which the ball is on screen. */
 const HERE = [0.2, 0.68] as const;
 
-/** Louder than this from her side, and it is her turn on the ball. */
-const HER_TURN = 0.04;
+/** What stands in for her last words between the visitor's question and her answer. */
+export type Wait = "none" | "blank" | "dots" | "words";
 
 /** A live talk with Priya, and the sample call as the backup when the mic is off or she cannot be reached. */
 export function useTalk(p: MotionValue<number>) {
@@ -24,6 +25,9 @@ export function useTalk(p: MotionValue<number>) {
   const audio = useRef<HTMLAudioElement>(null);
   const sampleLevel = useRef<(() => number) | null>(null);
   const [reply, setReply] = useState("");
+  const [wait, setWait] = useState<Wait>("none");
+  const [waits, setWaits] = useState(0);
+  const whose = useRef<{ next: ReturnType<typeof makeTurns>; now: Turn }>({ next: makeTurns(), now: "visitor" });
   const speaker = useRef<HTMLAudioElement>(null);
   const botBox = useRef<HTMLDivElement>(null);
   const phone = useRef<{ hangUp: AbortController; nodes: AudioNode[]; mic?: MediaStream; hers?: () => number; theirs?: () => number } | null>(null);
@@ -40,6 +44,7 @@ export function useTalk(p: MotionValue<number>) {
     if (speaker.current) speaker.current.srcObject = null;
     audio.current?.pause();
     hush();
+    setWait("none");
     setState(next);
   }, []);
 
@@ -49,6 +54,7 @@ export function useTalk(p: MotionValue<number>) {
     const now = { hangUp: new AbortController(), nodes: [] as AudioNode[] } as NonNullable<typeof phone.current>;
     phone.current = now;
     setReply("");
+    whose.current = { next: makeTurns(), now: "visitor" };
     voice.opening = true;
     document.querySelectorAll<HTMLAudioElement>("audio[data-real-call]").forEach((other) => other.pause());
     const context = audioContext();
@@ -76,7 +82,10 @@ export function useTalk(p: MotionValue<number>) {
           void speaker.current.play().catch(() => {});
           now.hers = listenTo(stream);
         },
-        onSaid: setReply,
+        onSaid: (text) => {
+          setReply(text);
+          setWait("none");
+        },
         onEnd: () => mine === turn.current && end(),
       });
       if (mine !== turn.current) return;
@@ -110,12 +119,30 @@ export function useTalk(p: MotionValue<number>) {
     }
   };
 
-  useAnimationFrame(() => {
+  /** Her old words go as soon as the visitor has finished, which is how they see that they were heard. */
+  const turned = (from: Turn, to: Turn) => {
+    if (to === "thinking") setWait("dots");
+    else if (to === "slow") {
+      setWaits((n) => n + 1);
+      setWait("words");
+    } else if (to === "visitor" && (from === "thinking" || from === "slow")) {
+      // They went on talking; or nothing came, and her last words are still the ones to answer.
+      const speaking = (phone.current?.theirs?.() ?? 0) > THEIR_TURN;
+      setWait(speaking ? "blank" : "none");
+    }
+  };
+
+  useAnimationFrame((time) => {
     if (state === "listening" && phone.current) {
       const { hers, theirs } = phone.current;
-      const talking = (hers?.() ?? 0) > HER_TURN;
+      const from = whose.current.now;
+      const to = whose.current.next(time, hers?.() ?? 0, theirs?.() ?? 0);
+      whose.current.now = to;
+      const talking = to === "agent";
       voice.who = talking ? "agent" : "visitor";
+      voice.thinking = to === "thinking" || to === "slow";
       voice.level = (talking ? hers : theirs) ?? voice.level;
+      if (from !== to) turned(from, to);
       return;
     }
     if (state !== "sample" || !audio.current) return;
@@ -142,5 +169,5 @@ export function useTalk(p: MotionValue<number>) {
   const stopped = () => {
     if (state === "sample" && audio.current?.paused) end();
   };
-  return { state, line, said, reply, audio, speaker, botBox, start, play, end: () => end(), stopped };
+  return { state, line, said, reply, wait, waits, audio, speaker, botBox, start, play, end: () => end(), stopped };
 }

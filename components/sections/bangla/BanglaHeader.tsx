@@ -11,8 +11,9 @@ const LANGS: { id: Lang; label: string; name: string }[] = [
   { id: "en", label: "EN", name: "English" },
 ];
 
-/** We are already on this page, so the logo only has to go back to the top. New-tab clicks stay normal. */
+/** On /bangla itself the logo only has to go back to the top. New-tab clicks stay normal. */
 function backToTop(e: MouseEvent) {
+  if (window.location.pathname !== "/bangla") return;
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   jumpTo(0);

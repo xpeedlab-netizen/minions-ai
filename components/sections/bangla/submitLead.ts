@@ -20,7 +20,7 @@ function attribution() {
     const value = params.get(key)?.trim();
     return value ? [[key, value.slice(0, 500)]] : [];
   });
-  return { page: "/bangla", ...Object.fromEntries(found) };
+  return { page: window.location.pathname, ...Object.fromEntries(found) };
 }
 
 /** Sends the form through the site's existing contact email. Throws if it did not go. */

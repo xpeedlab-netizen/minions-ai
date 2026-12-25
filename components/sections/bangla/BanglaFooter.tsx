@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion, useTransform, type MotionValue } from "framer-motion";
 import { Phone } from "lucide-react";
 import { footer, hero } from "@/lib/data/bangla-copy";
+import { pageLinks } from "@/lib/data/bangla-pages";
 import { SITE_PHONE_NUMBER, SITE_PHONE_TEL } from "@/lib/data/placeholders";
 import Heading from "./Heading";
 import { T } from "./lang";
@@ -59,7 +60,10 @@ export default function BanglaFooter() {
           Minions<span className="text-crew-rex-on-dark">.AI</span>
         </span>
         <span className="flex min-h-[44px] items-center text-white/85"><T v={footer.address} /></span>
-        <div className="flex gap-x-8 md:mr-20">
+        <div className="flex flex-wrap gap-x-8 md:mr-20">
+          {pageLinks.map((page) => (
+            <Link key={page.href} href={page.href} className={link}><T v={page.label} /></Link>
+          ))}
           <Link href="/privacy" className={link}><T v={footer.privacy} /></Link>
           <Link href="/terms" className={link}><T v={footer.terms} /></Link>
         </div>

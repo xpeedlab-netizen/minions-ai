@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import { getAllPosts } from "@/lib/blog/storage";
+import { agroPage, confirmPage, englishPage } from "@/lib/data/bangla-pages";
 
 const BASE_URL = "https://www.getminions.ai";
 
@@ -111,6 +112,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    ...[englishPage, agroPage, confirmPage].map((page) => ({
+      url: BASE_URL + page.path,
+      lastModified: new Date("2026-12-25T00:00:00.000Z"),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
     {
       url: `${BASE_URL}/crm-automation`,
       lastModified: SITE_RELEASE_DATE,

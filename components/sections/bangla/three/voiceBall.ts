@@ -1,0 +1,70 @@
+import * as THREE from "three";
+import { voice } from "../talkSound";
+import { C, clamp, mix } from "./kit";
+
+const MANY = 620;
+const SIZE = 0.5;
+
+/** Evenly spread directions on a ball. */
+function directions() {
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  return Array.from({ length: MANY }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / MANY;
+    const r = Math.sqrt(1 - y * y);
+    return new THREE.Vector3(Math.cos(i * golden) * r, y, Math.sin(i * golden) * r);
+  });
+}
+
+/** Quick to rise, slow to fall: that is what makes it look like breath and not like a meter. */
+const chase = (now: number, want: number, delta: number, up = 22, down = 6) => now + (want - now) * (1 - Math.exp(-delta * (want > now ? up : down)));
+
+/**
+ * Priya's voice as a ball of small balls. It leans to the pointer while it waits, draws in
+ * while the visitor speaks, sends waves out while she does, and swirls while it connects.
+ */
+export function makeVoiceBall() {
+  const spots = directions();
+  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.03, 2), new THREE.MeshStandardMaterial({ roughness: 0.3 }), MANY);
+  mesh.frustumCulled = false;
+  const calm = new THREE.Color(C.teal).lerp(new THREE.Color(C.tealLight), 0.55);
+  const hers = new THREE.Color(C.cream);
+  const theirs = new THREE.Color(C.coral);
+  const warm = new THREE.Color("#ffd9b8");
+  const colour = new THREE.Color();
+  /** Teal to coral by way of a warm glow. Straight across, the middle is a dead grey. */
+  const heat = (h: number) => (h > 0.5 ? colour.copy(warm).lerp(theirs, h * 2 - 1) : colour.copy(calm).lerp(warm, h * 2));
+  const matrix = new THREE.Matrix4();
+  const pull = new THREE.Vector3();
+  let inward = 0;
+  let outward = 0;
+  let swirl = 0;
+  let phase = 0;
+
+  const update = (seconds: number, delta: number, pointer: { x: number; y: number }) => {
+    const level = voice.who === "nobody" ? 0 : voice.level();
+    inward = chase(inward, voice.who === "visitor" ? level : 0, delta);
+    outward = chase(outward, voice.who === "agent" ? level : 0, delta);
+    swirl = chase(swirl, voice.opening ? 1 : 0, delta, 5, 3);
+    phase += delta * (0.9 + outward * 5);
+    mesh.rotation.y += delta * (0.18 + swirl * 3.2);
+    const near = clamp(Math.hypot(pointer.x, pointer.y) * 3);
+    // The pointer's side of the ball, seen from inside the turning ball.
+    pull.set(pointer.x * 2.6, -pointer.y * 2.6, 0.55).normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, -mesh.rotation.y);
+    for (let i = 0; i < MANY; i++) {
+      const d = spots[i];
+      const ripple = Math.sin(d.x * 5 + phase * 1.7) * Math.sin(d.y * 6 - phase * 1.3) * Math.sin(d.z * 5 + phase);
+      const wave = 0.5 + 0.5 * Math.sin(d.y * 7 + d.x * 2 - phase * 2.4);
+      const magnet = Math.max(0, d.dot(pull)) ** 4 * near * (1 - Math.max(inward, outward));
+      const r = SIZE * (1 + ripple * 0.09 + magnet * 0.34 + outward * wave * 0.5 - inward * (0.2 + wave * 0.24) - swirl * 0.12);
+      const s = 1 + magnet * 0.5 + outward * wave * 0.55 + inward * 0.25;
+      matrix.makeScale(s, s, s).setPosition(d.x * r, d.y * r, d.z * r);
+      mesh.setMatrixAt(i, matrix);
+      heat(clamp(inward * 2.4 * mix(0.6, 1, wave) + magnet * 0.9)).lerp(hers, clamp(outward * wave * 1.6));
+      mesh.setColorAt(i, colour);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  };
+  update(0, 0.016, { x: 0, y: 0 });
+  return { mesh, update, loud: () => Math.max(inward, outward) };
+}

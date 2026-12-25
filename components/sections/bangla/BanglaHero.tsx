@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { motion, useTransform, type MotionValue } from "framer-motion";
 import Button from "@/components/ui/Button";
 import { SITE_WHATSAPP_URL } from "@/lib/data/placeholders";
@@ -11,7 +11,10 @@ import ListenButton from "./ListenButton";
 import OrderSlip from "./OrderSlip";
 import Scene3D from "./Scene3D";
 import { spans } from "./callTiming";
+import TalkPanel from "./TalkPanel";
 import { T } from "./lang";
+import { PRIYA_TALK } from "./talkSound";
+import { useTalk } from "./useTalk";
 import { useGlide, useProgress, useReducedMotionSafe, useSlice } from "./motion";
 
 const loadHero = () => import("./three/heroScene").then((m) => m.mountHero);
@@ -106,17 +109,56 @@ function Count() {
   );
 }
 
+/** With Priya on the phone nothing has to be read along, so that part of the scroll is shorter. */
+const shorten = (p: MotionValue<number>) => (PRIYA_TALK ? [p, [0, 0.3, 0.58, 1], [0, TALK[0], TALK[1], 1]] : [p, [0, 1], [0, 1]]) as [MotionValue<number>, number[], number[]];
+
+/** The ball on the phone is Priya: talk to her, or hear the sample call and watch its order fill in. */
+function TalkBeats({ p }: { p: MotionValue<number> }) {
+  const talk = useTalk(p);
+  return (
+    <>
+      <Beat p={p} from={0.24} to={0.66} className="absolute inset-x-4 top-20 text-center lg:inset-x-auto lg:left-8 lg:top-1/2 lg:w-[23rem] lg:-translate-y-1/2 lg:text-left">
+        <TalkPanel {...talk} />
+      </Beat>
+      <Beat p={p} from={0.24} to={0.66} className="absolute right-8 top-[calc(50%-9rem)] hidden w-[21rem] lg:block">
+        <div className={`transition-opacity duration-500 ${talk.state === "sample" ? "opacity-100" : "opacity-0"}`} aria-hidden={talk.state !== "sample"}>
+          <OrderSlip p={talk.said} />
+        </div>
+      </Beat>
+    </>
+  );
+}
+
+function SampleBeats({ p, section }: { p: MotionValue<number>; section: RefObject<HTMLElement | null> }) {
+  const talk = useSlice(p, TALK[0], TALK[1]);
+  return (
+    <>
+      {SAID.map(([line, from, to]) => (
+        <Beat key={line.en} p={p} from={from} to={to} className="absolute inset-x-4 top-20 text-center lg:inset-x-auto lg:left-8 lg:top-1/2 lg:w-[23rem] lg:-translate-y-1/2 lg:text-left">
+          <p className="text-balance text-[1.7rem] font-bold leading-[1.2] tracking-[-0.02em] sm:text-4xl lg:text-[3.4rem]">
+            <T v={line} />
+          </p>
+        </Beat>
+      ))}
+      <Beat p={p} from={0.22} to={0.68} className="absolute inset-x-4 bottom-4 lg:inset-x-auto lg:bottom-auto lg:right-8 lg:top-[calc(50%-11rem)] lg:w-[21rem]">
+        {/* On a phone the button sits in the card's own top row, clear of the conversation. */}
+        <ListenButton section={section} talk={TALK} inCard className="absolute right-4 top-3 z-10 lg:static lg:mb-4" />
+        <OrderSlip p={talk} withButton />
+      </Beat>
+    </>
+  );
+}
+
 function MovingHero({ onFail }: { onFail: () => void }) {
   const section = useRef<HTMLElement>(null);
-  const p = useGlide(useProgress(section, ["start start", "end end"]));
-  const talk = useSlice(p, TALK[0], TALK[1]);
+  const p = useTransform(...shorten(useGlide(useProgress(section, ["start start", "end end"]))));
   const copyOpacity = useTransform(p, [0.015, 0.075], [1, 0]);
   const copyY = useTransform(p, [0, 0.09], [0, -120]);
   const copyScale = useTransform(p, [0, 0.09], [1, 0.94]);
   const copyVisibility = useTransform(p, (v) => (v > 0.08 ? "hidden" : "visible"));
 
   return (
-    <section ref={section} className="relative h-[500svh] bg-ink text-white">
+    <section ref={section} className={`relative ${PRIYA_TALK ? "h-[360svh]" : "h-[500svh]"} bg-ink text-white`}>
       <div className="sticky top-0 -mt-16 h-svh min-h-[560px] overflow-hidden">
         <Scene3D load={loadHero} progress={p} onFail={onFail} />
         <motion.div
@@ -127,18 +169,7 @@ function MovingHero({ onFail }: { onFail: () => void }) {
         </motion.div>
 
         <div className="pointer-events-none absolute inset-0 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {SAID.map(([line, from, to]) => (
-            <Beat key={line.en} p={p} from={from} to={to} className="absolute inset-x-4 top-20 text-center lg:inset-x-auto lg:left-8 lg:top-1/2 lg:w-[23rem] lg:-translate-y-1/2 lg:text-left">
-              <p className="text-balance text-[1.7rem] font-bold leading-[1.2] tracking-[-0.02em] sm:text-4xl lg:text-[3.4rem]">
-                <T v={line} />
-              </p>
-            </Beat>
-          ))}
-          <Beat p={p} from={0.22} to={0.68} className="absolute inset-x-4 bottom-4 lg:inset-x-auto lg:bottom-auto lg:right-8 lg:top-[calc(50%-11rem)] lg:w-[21rem]">
-            {/* On a phone the button sits in the card's own top row, clear of the conversation. */}
-            <ListenButton section={section} talk={TALK} inCard className="absolute right-4 top-3 z-10 lg:static lg:mb-4" />
-            <OrderSlip p={talk} withButton />
-          </Beat>
+          {PRIYA_TALK ? <TalkBeats p={p} /> : <SampleBeats p={p} section={section} />}
           <Beat p={p} from={0.83} to={1} stay className="absolute inset-x-4 bottom-24 text-center lg:bottom-[11svh]">
             <p className="sr-only">
               <T v={proof.number} />
@@ -146,7 +177,7 @@ function MovingHero({ onFail }: { onFail: () => void }) {
             <Count />
           </Beat>
         </div>
-        <Transcript />
+        {!PRIYA_TALK && <Transcript />}
       </div>
     </section>
   );

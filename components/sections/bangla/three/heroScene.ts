@@ -6,6 +6,8 @@ import { C, mix, run, smooth, studio, track } from "./kit";
 import { makeLights, numberPlaces } from "./lights";
 import { makePhone } from "./phone";
 import { makeScreen } from "./screen";
+import { makeVoiceBall } from "./voiceBall";
+import { PRIYA_TALK } from "../talkSound";
 
 /** The hero's running order, shared by the 3D scene and the text over it. */
 export const BEATS = { gather: [0.05, 0.27], answer: [0.17, 0.23], talk: [0.26, 0.64], count: [0.67, 0.86] } as const;
@@ -52,7 +54,8 @@ export async function mountHero(canvas: HTMLCanvasElement, progress: MotionValue
   await Promise.all(["500", "600", "700"].map((w) => document.fonts.load(`${w} 40px ${font}`, "এআই ২,১০০+"))).catch(() => undefined);
   const pointer = { x: 0, y: 0 };
   const follow = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
+    // A finger may pull the ball about, but not the sample-call phone.
+    if (e.pointerType !== "mouse" && !PRIYA_TALK) return;
     pointer.x = e.clientX / window.innerWidth - 0.5;
     pointer.y = e.clientY / window.innerHeight - 0.5;
   };
@@ -66,13 +69,15 @@ export async function mountHero(canvas: HTMLCanvasElement, progress: MotionValue
       { at: [3, -6, 5], size: [6, 2], power: 3, colour: C.coral },
     ]);
     await pause();
-    const screen = makeScreen(font, lang);
+    const screen = makeScreen(font, lang, !PRIYA_TALK);
     await pause();
     const phone = makePhone(screen.material);
     await pause();
     const { points, uniforms: u, gap } = makeLights(numberPlaces(proof.number[lang], font));
     const halo = glow();
     scene.add(halo.light, phone, points);
+    const ball = PRIYA_TALK ? makeVoiceBall() : null;
+    if (ball) phone.add(ball.mesh);
     for (const texture of screen.textures) {
       await pause();
       renderer.initTexture(texture);
@@ -97,11 +102,19 @@ export async function mountHero(canvas: HTMLCanvasElement, progress: MotionValue
       phone.scale.setScalar(tall ? mix(1, 0.75, smooth(0.1, 0.26, p)) : mix(1.12, 1.16, smooth(0, 0.26, p)));
       screen.update(smooth(BEATS.answer[0], BEATS.answer[1], p), Math.min(1, Math.max(0, talk)), seconds % 3600);
 
+      if (ball) {
+        const here = smooth(0.2, 0.27, p);
+        ball.mesh.visible = here > 0;
+        ball.mesh.scale.setScalar(Math.max(0.001, here));
+        ball.mesh.position.set(0, -0.12, mix(0.1, 0.62, here));
+        if (here > 0) ball.update(seconds % 3600, delta, lean);
+      }
+
       const span = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
       u.uTime.value = seconds % 3600;
       u.uGather.value = Math.min(1, Math.max(0, (p - BEATS.gather[0]) / (BEATS.gather[1] - BEATS.gather[0])));
       u.uForm.value = count > 0 ? (p - BEATS.count[0]) / (BEATS.count[1] - BEATS.count[0]) : 0;
-      u.uTalk.value = smooth(0, 0.08, talk) * (1 - smooth(0.92, 1, talk));
+      u.uTalk.value = smooth(0, 0.08, talk) * (1 - smooth(0.92, 1, talk)) * (ball ? 0.25 + ball.loud() * 1.6 : 1);
       u.uFit.value = Math.min(span * 0.44, 3.7);
       u.uDot.value = (gap * u.uFit.value * DOT);
       u.uTall.value = tall ? 0.72 : 1;

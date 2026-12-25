@@ -135,7 +135,7 @@ void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(
 
 const fragment = /* glsl */ `
 uniform sampler2D uRing, uCall, uTalk, uWhen;
-uniform float uAnswered, uT, uTime, uScroll, uLength;
+uniform float uAnswered, uT, uTime, uScroll, uLength, uWords;
 uniform vec3 uCoral, uTeal, uCream;
 varying vec2 vUv;
 
@@ -152,7 +152,7 @@ float bar(vec2 at) {
 void main() {
   vec2 px = vec2(vUv.x * ${W}.0, (1.0 - vUv.y) * ${H}.0);
   vec3 call = texture2D(uCall, vUv).rgb;
-  call = mix(call, uCoral, bar(px - vec2(44.0, 330.0)));
+  call = mix(call, uCoral, bar(px - vec2(44.0, 330.0)) * uWords);
   float y = px.y - 470.0 + uScroll;
   // Sampled everywhere, then masked: a texture read inside an "if" leaves seams at its edge.
   vec2 uv = vec2(vUv.x, 1.0 - y / uLength);
@@ -163,7 +163,7 @@ void main() {
   float here = when.g < 0.01 ? 1.0 : smoothstep(when.g - 0.035, when.g + 0.01, uT);
   vec3 ground = mix(uTeal, uCream, step(0.5, when.b));
   vec3 ink = mix(ground, look.rgb, mix(0.3, 1.0, said));
-  call = mix(call, ink, look.a * here * inside);
+  call = mix(call, ink, look.a * here * inside * uWords);
   gl_FragColor = vec4(mix(texture2D(uRing, vUv).rgb, call, uAnswered), 1.0);
   #include <colorspace_fragment>
 }`;
@@ -183,8 +183,9 @@ export function makeNameScreen(font: string, lang: Lang) {
 /**
  * The phone's picture. Everything is drawn once; after that the graphics card reveals the
  * conversation word by word, so a frame costs nothing extra while the call plays.
+ * Without `words` the answered screen holds only the name, for the 3D voice to stand on.
  */
-export function makeScreen(font: string, lang: Lang) {
+export function makeScreen(font: string, lang: Lang, words = true) {
   const ring = sheet(H);
   base(ring);
   drawRinging(ring, font, lang, 1);
@@ -212,7 +213,7 @@ export function makeScreen(font: string, lang: Lang) {
   const hidden = Math.max(0, length - (H - 470 - 70));
   const uniforms = {
     uRing: { value: picture(ring) }, uCall: { value: picture(head) }, uTalk: { value: picture(look) }, uWhen: { value: times },
-    uAnswered: { value: 0 }, uT: { value: 0 }, uTime: { value: 0 }, uScroll: { value: 0 }, uLength: { value: length },
+    uAnswered: { value: 0 }, uT: { value: 0 }, uTime: { value: 0 }, uScroll: { value: 0 }, uLength: { value: length }, uWords: { value: words ? 1 : 0 },
     uCoral: { value: new THREE.Color(C.coral) }, uTeal: { value: new THREE.Color(C.teal) }, uCream: { value: new THREE.Color(C.cream) },
   };
   const material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms });

@@ -94,6 +94,19 @@ export const call = {
   delivery: { en: "Delivery", bn: "ডেলিভারি" },
 } satisfies Record<string, Copy>;
 
+/** Only shown when NEXT_PUBLIC_PRIYA_TALK is on. Parvej OK'd the first five on 2026-12-25. */
+export const talk = {
+  title: { en: "Give it one minute. Just talk.", bn: "এক মিনিট কথা বলে দেখুন।" },
+  start: { en: "Call Priya", bn: "প্রিয়াকে কল দিন" },
+  listening: { en: "Yes, go ahead.", bn: "জি, বলুন।" },
+  end: { en: "Hang up", bn: "কল কাটুন" },
+  blocked: { en: "Your mic is off. Hear this call for now.", bn: "মাইক অফ আছে। আপাতত এই কলটা শুনুন।" },
+  // DRAFT, waiting for Parvej's OK: busy, closed, privacy
+  busy: { en: "Priya is on another call. Hear this one for now.", bn: "প্রিয়া আরেকটা কলে আছে। আপাতত এই কলটা শুনুন।" },
+  closed: { en: "Priya can't take calls right now. Hear this one for now.", bn: "প্রিয়াকে এখন কলে পাওয়া যাচ্ছে না। আপাতত এই কলটা শুনুন।" },
+  privacy: { en: "We keep the text of the call for 30 days, not a recording.", bn: "কলের কথাগুলো লেখা আকারে ৩০ দিন থাকে। রেকর্ডিং রাখা হয় না।" },
+} satisfies Record<string, Copy>;
+
 export const proof = {
   number: { en: "2,100+", bn: "২,১০০+" },
   label: { en: "calls made by our agents. Each light is one call.", bn: "কল করে ফেলেছে আমাদের এজেন্টরা। একেকটা আলো মানে একেকটা কল।" },

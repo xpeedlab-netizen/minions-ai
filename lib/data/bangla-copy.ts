@@ -13,9 +13,13 @@ export type Lang = "bn" | "en";
 
 /** The browser tab. The layout adds "| Minions.AI" on the server; BanglaLanding adds it when the language changes. */
 export const pageTitle: Copy & { bn: string } = {
-  en: "Miss a call, miss an order. Bangla AI agent",
-  bn: "কল মিস মানেই অর্ডার মিস। বাংলা এআই এজেন্ট",
+  en: "Bangla AI Voice Agent | AI Calling Agent in Bangladesh",
+  // Written for search. Parvej OK'd it on 2026-12-25.
+  bn: "বাংলা এআই ভয়েস এজেন্ট | AI Calling Agent in Bangladesh",
 };
+
+/** The title on the card when someone shares the link. */
+export const shareTitle = "কল মিস মানেই অর্ডার মিস। বাংলা এআই এজেন্ট";
 
 export const nav = {
   cta: { en: "Get a free demo", bn: "ফ্রি ডেমো নিন" },
@@ -328,6 +332,14 @@ export const faq = {
   title: { en: "What else would you like to know?", bn: "আর কী জানতে চান?" } as Copy,
   lead: { en: "Straight questions, straight answers.", bn: "সোজা প্রশ্ন, সোজা উত্তর।" } as Copy,
   items: [
+    {
+      q: { en: "Can it do call center work?", bn: "কল সেন্টারের কাজ কি এটা দিয়ে হবে?" },
+      // Parvej OK'd the Bangla on 2026-12-25.
+      a: {
+        en: "Yes, a lot of it. It answers calls, makes them too, takes orders and confirms deliveries.",
+        bn: "হ্যাঁ, অনেকটাই। কল ধরে, নিজেও কল দেয়, অর্ডার নেয়, ডেলিভারি কনফার্ম করে।",
+      },
+    },
     {
       q: { en: "What if it makes a mistake?", bn: "ভুল করলে?" },
       // v6_web_obj_mistakes

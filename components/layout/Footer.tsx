@@ -34,6 +34,7 @@ const FOOTER_INDUSTRIES = [
 
 const FOOTER_COMPANY = [
   { label: "Contact & Support", href: "/contact" },
+  { label: "বাংলা", href: "/bangla" },
   { label: "Book Setup Call", href: BOOKING_CALENDAR_URL },
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms of Service", href: "/terms" },

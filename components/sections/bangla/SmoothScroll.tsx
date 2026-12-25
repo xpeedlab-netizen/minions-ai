@@ -5,6 +5,7 @@ import { cancelFrame, frame } from "framer-motion";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useReducedMotionSafe } from "./motion";
+import { makeWheelRest, TOUCH_REST } from "./restStop";
 import { setWheel, watchScroll } from "./scroll";
 
 /**
@@ -17,11 +18,14 @@ export default function SmoothScroll() {
   useEffect(watchScroll, []);
   useEffect(() => {
     if (reduce) return;
-    const lenis = new Lenis({ autoRaf: false, lerp: 0.1, wheelMultiplier: 0.9, anchors: { offset: -64 } });
+    const root = document.documentElement;
+    const lenis: Lenis = new Lenis({ autoRaf: false, lerp: 0.1, wheelMultiplier: 0.9, anchors: { offset: -64 }, virtualScroll: makeWheelRest(() => lenis) });
+    root.classList.add(...TOUCH_REST);
     setWheel(lenis);
     const tick = ({ timestamp }: { timestamp: number }) => lenis.raf(timestamp);
     frame.setup(tick, true);
     return () => {
+      root.classList.remove(...TOUCH_REST);
       setWheel(null);
       cancelFrame(tick);
       lenis.destroy();

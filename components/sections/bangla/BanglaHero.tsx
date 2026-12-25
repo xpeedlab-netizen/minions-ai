@@ -13,6 +13,7 @@ import Scene3D from "./Scene3D";
 import { spans } from "./callTiming";
 import TalkPanel from "./TalkPanel";
 import { T } from "./lang";
+import { REST } from "./restStop";
 import { PRIYA_TALK } from "./talkSound";
 import { useTalk } from "./useTalk";
 import { useGlide, useProgress, useReducedMotionSafe, useSlice } from "./motion";
@@ -159,6 +160,8 @@ function MovingHero({ onFail }: { onFail: () => void }) {
 
   return (
     <section ref={section} className={`relative ${PRIYA_TALK ? "h-[360svh]" : "h-[500svh]"} bg-ink text-white`}>
+      {/* 44% of the 260svh this section scrolls: Priya is up, the phone faces you, the button is clear. */}
+      {PRIYA_TALK && <div {...{ [REST]: "" }} aria-hidden className="pointer-events-none absolute inset-x-0 top-[114.4svh] h-px snap-start snap-always" />}
       <div className="sticky top-0 -mt-16 h-svh min-h-[560px] overflow-hidden">
         <Scene3D load={loadHero} progress={p} onFail={onFail} />
         <motion.div

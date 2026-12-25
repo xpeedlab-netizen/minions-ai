@@ -104,6 +104,10 @@ export const talk = {
   start: { en: "Call Priya", bn: "প্রিয়াকে কল দিন" },
   listening: { en: "Yes, go ahead.", bn: "জি, বলুন।" },
   end: { en: "Hang up", bn: "কল কাটুন" },
+  // While she thinks for longer than usual, one after the other: Parvej picked all three on 2026-12-25
+  wait1: { en: "One second…", bn: "এক সেকেন্ড…" },
+  wait2: { en: "Yes, just a moment…", bn: "জি, বলছি…" },
+  wait3: { en: "Let me check…", bn: "একটু দেখছি…" },
   blocked: { en: "Your mic is off. Hear this call for now.", bn: "মাইক অফ আছে। আপাতত এই কলটা শুনুন।" },
   busy: { en: "Priya is on another call. Hear this one for now.", bn: "প্রিয়া আরেকটা কলে আছে। আপাতত এই কলটা শুনুন।" },
   closed: { en: "Priya can't take calls right now. Hear this one for now.", bn: "প্রিয়াকে এখন কলে পাওয়া যাচ্ছে না। আপাতত এই কলটা শুনুন।" },

@@ -1,5 +1,8 @@
-/** A real call to Priya from the browser. She lives on her own server; only its visitors' door is open to us. */
-const LINE = process.env.NEXT_PUBLIC_PRIYA_URL ?? "https://priya.getminions.ai/visit";
+/** A real call to Priya from the browser. She lives on the voice server; only its door for website visitors is open to us. */
+const LINE = `${process.env.NEXT_PUBLIC_VOICE_URL ?? "https://app.getminions.ai"}/talk`;
+const CLIENT = "minions-ai";
+/** Public by nature: it only names our box at Cloudflare. */
+const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_KEY ?? "0x4AAAAAAHAoPbP9ygFUD2oU";
 const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const POLL_MS = 700;
 
@@ -20,17 +23,18 @@ declare global {
   }
 }
 
-async function ask<Answer>(path: string, { body, token, keepalive }: { body?: object; token?: string; keepalive?: boolean } = {}) {
-  const response = await fetch(`${LINE}/api/${path}`, {
-    method: body ? "POST" : "GET",
-    headers: { ...(token && { "X-Session": token }), ...(body && { "Content-Type": "application/json" }) },
-    body: body && JSON.stringify(body),
-    cache: "no-store",
+/** Refused (`LineError`) is an answer; a server that is briefly out of reach is not. */
+async function ask<Answer>(path: string, body: object, keepalive = false) {
+  const response = await fetch(`${LINE}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    credentials: "omit",
     keepalive,
   });
-  const answer = await response.json();
-  if (!response.ok) throw new LineError(answer.detail === "busy" ? "busy" : "closed");
-  return answer as Answer;
+  if (response.status >= 500) throw new Error("unreachable");
+  if (!response.ok) throw new LineError(response.status === 429 ? "busy" : "closed");
+  return (await response.json()) as Answer;
 }
 
 let script: Promise<Turnstile> | undefined;
@@ -50,7 +54,7 @@ export function readyBotCheck() {
 }
 
 /** Usually invisible; Cloudflare shows a tick box in `box` only when it is unsure. */
-async function passBotCheck(box: HTMLElement, siteKey: string, signal: AbortSignal) {
+async function passBotCheck(box: HTMLElement, signal: AbortSignal) {
   const turnstile = await readyBotCheck();
   signal.throwIfAborted();
   const spot = box.appendChild(document.createElement("div"));
@@ -60,7 +64,7 @@ async function passBotCheck(box: HTMLElement, siteKey: string, signal: AbortSign
       signal.addEventListener("abort", () => reject(signal.reason), { once: true });
       const failed = () => reject(new LineError("closed"));
       id = turnstile.render(spot, {
-        sitekey: siteKey,
+        sitekey: SITE_KEY,
         appearance: "interaction-only",
         callback: resolve,
         "error-callback": failed,
@@ -88,7 +92,8 @@ function gathered(peer: RTCPeerConnection) {
   });
 }
 
-type Said = { who: "priya" | "visitor"; text: string };
+/** `turn` counts what she said, `said` is the last of it, `left` the seconds she still has. */
+type News = { turn: number; said: string; left: number | null };
 type Call = {
   mic: MediaStream;
   botBox: HTMLElement;
@@ -102,19 +107,17 @@ type Call = {
 
 /** Rings Priya. Aborting `signal` hangs up, at any moment. Throws LineError if she cannot be reached. */
 export async function callPriya({ mic, botBox, signal, onVoice, onSaid, onLeft, onEnd }: Call) {
-  const line = await ask<{ enabled: boolean; site_key: string }>("config");
-  signal.throwIfAborted();
-  if (!line.enabled) throw new LineError("closed");
-  const pass = await passBotCheck(botBox, line.site_key, signal);
+  const pass = await passBotCheck(botBox, signal);
 
-  const { token, ice_servers } = await ask<{ token: string; ice_servers: RTCIceServer[] }>("start", { body: { bot_token: pass } });
-  const peer = new RTCPeerConnection({ iceServers: ice_servers });
+  const { ticket, iceServers } = await ask<{ ticket: string; iceServers: RTCIceServer[] }>(`${CLIENT}/priya/start`, { pass });
+  const peer = new RTCPeerConnection({ iceServers });
   const poll: { id?: ReturnType<typeof setInterval> } = {};
+  const mine: { key?: string } = {}; // the key to this call, once she has picked up
   const hangUp = () => {
     clearInterval(poll.id);
     peer.close();
     window.removeEventListener("pagehide", hangUp);
-    ask("end", { body: {}, token, keepalive: true }).catch(() => {});
+    if (mine.key) ask(`end?client=${CLIENT}`, { end: mine.key }, true).catch(() => {});
   };
   if (signal.aborted) {
     hangUp();
@@ -126,14 +129,14 @@ export async function callPriya({ mic, botBox, signal, onVoice, onSaid, onLeft, 
   let talking = false;
   peer.ontrack = ({ track, streams }) => track.kind === "audio" && onVoice(streams[0] ?? new MediaStream([track]));
   peer.addTransceiver(mic.getAudioTracks()[0], { direction: "sendrecv" });
-  peer.createDataChannel("chat");
   await peer.setLocalDescription(await peer.createOffer());
   await gathered(peer);
   signal.throwIfAborted();
-  const { sdp, type } = peer.localDescription!;
-  const answer = await ask<RTCSessionDescriptionInit>("offer", { body: { sdp, type }, token });
+  const answer = await ask<{ sdp: string; end: string }>(`offer?client=${CLIENT}`, { ticket, type: "offer", sdp: peer.localDescription!.sdp });
+  mine.key = answer.end;
+  if (signal.aborted) hangUp(); // they left while she was picking up
   signal.throwIfAborted();
-  await peer.setRemoteDescription(answer);
+  await peer.setRemoteDescription({ type: "answer", sdp: answer.sdp });
   await new Promise<void>((resolve, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
     const changed = () => {
@@ -152,14 +155,14 @@ export async function callPriya({ mic, botBox, signal, onVoice, onSaid, onLeft, 
   let shown = "";
   poll.id = setInterval(async () => {
     try {
-      const { events, left } = await ask<{ events: Said[]; left?: number }>("events", { token });
-      if (left !== undefined && !signal.aborted) onLeft(left);
+      const { turn, said, left } = await ask<News>(`news?client=${CLIENT}`, { end: mine.key });
+      if (signal.aborted) return;
+      if (left !== null) onLeft(left);
       // Only news is passed on, so her last words are not shown again while she thinks about the next.
-      const upToHer = events.slice(0, events.findLastIndex(({ who }) => who === "priya") + 1);
-      const news = JSON.stringify(upToHer.slice(-6));
-      if (!upToHer.length || news === shown || signal.aborted) return;
+      const news = `${turn} ${said}`;
+      if (!said || news === shown) return;
       shown = news;
-      onSaid(upToHer[upToHer.length - 1].text);
+      onSaid(said);
     } catch (error) {
       // Her side is over: she said goodbye, or the time is up. A lost request alone does not end the call.
       if (error instanceof LineError && !signal.aborted) onEnd();

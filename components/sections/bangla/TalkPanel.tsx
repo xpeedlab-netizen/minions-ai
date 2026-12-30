@@ -71,13 +71,13 @@ function TimeLeft({ left }: { left: number }) {
 }
 
 /** One big button to talk, one quiet one to hear the sample call instead. */
-export default function TalkPanel({ line, state, reply, wait, waits, ringing, left, audio, speaker, botBox, start, play, end, stopped }: ReturnType<typeof useTalk>) {
+export default function TalkPanel({ line, state, reply, wait, waits, ringing, left, audio, speaker, botBox, start, play, end, stopped, still = false }: ReturnType<typeof useTalk> & { still?: boolean }) {
   const english = useContext(LangContext) === "en";
   const busy = state === "opening" || state === "listening" || state === "sample";
   const spoken = sampleCall[line];
   return (
     <>
-      <div className="lg:flex lg:min-h-[13.5rem] lg:items-end" aria-live={state === "sample" ? "off" : "polite"}>
+      <div className={still ? "" : "lg:flex lg:min-h-[13.5rem] lg:items-end"} aria-live={state === "sample" ? "off" : "polite"}>
         {state === "sample" ? (
           <p key={line} className="caption-in text-balance text-xl font-semibold leading-snug sm:text-2xl lg:text-3xl lg:leading-snug">
             <span className="mb-1 block text-base font-medium text-white/75">
@@ -100,7 +100,13 @@ export default function TalkPanel({ line, state, reply, wait, waits, ringing, le
           </p>
         )}
       </div>
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-1 max-lg:absolute max-lg:inset-x-0 max-lg:top-[calc(100svh-15.5rem)] lg:mt-8 lg:justify-start">
+      <div
+        className={
+          still
+            ? "pointer-events-auto mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 lg:justify-start"
+            : "pointer-events-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-1 max-lg:absolute max-lg:inset-x-0 max-lg:top-[calc(100svh-15.5rem)] lg:mt-8 lg:justify-start"
+        }
+      >
         <button
           type="button"
           onClick={busy ? end : start}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type RefObject } from "react";
-import { motion, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
 import Button from "@/components/ui/Button";
 import { SITE_WHATSAPP_URL } from "@/lib/data/placeholders";
 import { hero, nav, proof, sampleCall, type Copy } from "@/lib/data/bangla-copy";
@@ -75,6 +75,12 @@ function Transcript() {
   );
 }
 
+/** No scroll to rest in: a fixed place inside the range where Priya stays on the line. */
+function StillTalk() {
+  const talk = useTalk(useMotionValue(0.44));
+  return <TalkPanel {...talk} still />;
+}
+
 /** Reduced motion, or no WebGL: the same story as still pictures. */
 function StillHero({ p }: { p: MotionValue<number> }) {
   return (
@@ -86,7 +92,13 @@ function StillHero({ p }: { p: MotionValue<number> }) {
         </div>
         <div>
           <OrderSlip p={p} />
-          <ListenButton className="mt-6 justify-center" />
+          {PRIYA_TALK ? (
+            <div className="mt-6">
+              <StillTalk />
+            </div>
+          ) : (
+            <ListenButton className="mt-6 justify-center" />
+          )}
         </div>
       </div>
       <p className="mt-20 text-8xl font-bold">

@@ -111,7 +111,7 @@ export default function CallPlayer({
    * directly beneath the words "real recorded call", which is the one place on this page
    * a wrong number costs the most.
    */
-  const inviteLabel = `Play a real ${formatTime(duration)} customer call`;
+  const inviteLabel = "Play a recorded demo call";
 
   /**
    * Derived, not stored. A second piece of state for "which cue is active" is a second
